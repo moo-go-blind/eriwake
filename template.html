@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>相談内容をAIにどこまで任せられるか考える</title>
-<!-- えりわけ相談用HTMLテンプレート：末尾 #consultation-data のJSONのみ差替（未入力の枠は自動非表示） -->
+<!-- eriwake相談用HTML：末尾 #consultation-data のJSONのみ差替 -->
 <style>
 :root{
 --sf:#F7F8FA;--sf2:#F0F2F5;--ink:#0E1116;--ink2:#454D59;--mut:#76808F;--ln:#E6E8EC;--ln2:#CFD4DC;--fc:#1D4ED8;
@@ -40,10 +40,9 @@ button{font:inherit;color:inherit}
 .dots{list-style:none;font-size:13px;color:var(--ink2);line-height:1.7;gap:4px}
 .dots li{position:relative;padding-left:14px}.dots li::before{content:"";position:absolute;left:2px;top:.72em;width:4px;height:4px;border-radius:50%;background:var(--ln2)}
 .lgr{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mut)}.lgr span{display:inline-flex;align-items:center;gap:6px}.lgr i{width:8px;height:8px;border-radius:50%;flex:none}
-.top-in{justify-content:space-between;gap:6px 16px;padding:12px 0;font-size:12.5px;color:var(--mut)}
-.brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}
-.bmark{width:14px;height:14px;display:grid;grid-template-columns:1fr 1fr;gap:2px}
-.bmark i{border-radius:1.5px;background:var(--ink)}.bmark i:nth-child(2){opacity:.35}.bmark i:nth-child(3){opacity:.55}.bmark i:nth-child(4){opacity:.18}
+.top-in{justify-content:space-between;gap:8px 16px;padding:10px 0;font-size:12.5px;color:var(--mut)}
+.brand{gap:14px}.logo{display:block;width:152px;height:auto;flex:none;background:#fff}
+.tsep{padding-left:14px;border-left:1px solid var(--ln);font-size:13px;font-weight:600;color:var(--ink)}
 .empty{margin:72px auto;max-width:520px;border:1px solid var(--ln);padding:36px 32px}.empty h1{font-size:20px;margin-bottom:10px}.empty p{font-size:14px;color:var(--ink2)}
 .hero{padding:44px 0 40px}.hgrid{gap:32px}
 .ptitle{font-size:clamp(24px,3.6vw,34px);letter-spacing:-.03em}
@@ -60,7 +59,8 @@ main>section{padding:44px 0}.sh{margin-bottom:24px;max-width:48em}.sh h2{font-si
 .gtog:hover{border-color:var(--ln2);background:var(--sf2)}.gt-t{font-weight:600;font-size:13.5px}.gbody{margin-top:20px}
 .axg{gap:16px;margin-bottom:24px}.axc,.qcard{padding:20px 22px}.axq{font-size:15.5px;font-weight:700;margin:4px 0 12px}.axd{gap:8px;line-height:1.7}
 .qmatrix{gap:12px}.ax-top,.ax-side{display:none}
-.qcard{background:#fff;border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.qcard,.cell,.csteps,.stxt{display:flex;flex-direction:column}
+.qcard{background:#fff;border:1px solid var(--ln);border-radius:12px;gap:10px;min-width:0}
 .qtop{justify-content:space-between;gap:8px}
 .qno{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--qc)}.qno::before,.qbadge::before{background:var(--qc)}
 .qtitle{font-size:16.5px}.qmeta{font-size:13px;color:var(--ink2);line-height:1.65;padding-top:10px}.qmeta dt{margin-top:8px}.qmeta dt:first-child{margin-top:0}.qmeta dd{margin-top:3px}
@@ -77,15 +77,15 @@ main>section{padding:44px 0}.sh{margin-bottom:24px;max-width:48em}.sh h2{font-si
 .wgrid{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr 1fr;gap:8px}
 .wm-top{text-align:center;padding-bottom:2px}.wm-side,.ax-side{place-items:center}.wm-side{display:grid}
 .wm-side span,.ax-side span{width:1.1em;line-height:1.25;text-align:center;word-break:break-all}
-.cell{border-radius:12px;min-height:152px;min-width:0;padding:12px;background:var(--qt);border:1px solid var(--qb);display:flex;flex-direction:column;gap:10px}
+.cell{border-radius:12px;min-height:152px;min-width:0;padding:12px;background:var(--qt);border:1px solid var(--qb);gap:10px}
 .chead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--qc)}.ch-sub{color:var(--mut);font-weight:500}
-.csteps{display:flex;flex-direction:column;gap:6px}.cempty{font-size:12px;color:var(--mut);padding:18px 4px;text-align:center}
+.csteps{gap:6px}.cempty{font-size:12px;color:var(--mut);padding:18px 4px;text-align:center}
 .step{background:#ffffffc7;border:1px solid #0e111612;border-radius:8px;padding:9px 11px;cursor:pointer;text-align:left;min-height:42px;width:100%;display:flex;align-items:flex-start;gap:9px;transition:.15s}
 .step:hover{background:#fff;border-color:var(--ln2)}.step.invisible{border-style:dashed;border-color:#0e111633}
 .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--qc);margin-top:6px}.step.invisible .dot{background:transparent;border:1.5px dashed var(--qc)}
 .pct{flex:none;min-width:36px;height:24px;border-radius:99px;padding:0 7px;background:var(--qc);color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
 .step.invisible .pct{background:#fff;color:var(--qc);border:1.5px dashed var(--qc)}
-.stxt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}.nm{font-size:13px;line-height:1.4;font-weight:600}.fm{font-size:12px;line-height:1.35;color:var(--mut)}
+.stxt{min-width:0;flex:1;gap:2px}.nm{font-size:13px;line-height:1.4;font-weight:600}.fm{font-size:12px;line-height:1.35;color:var(--mut)}
 .ltag{display:none;align-self:flex-start;margin-top:3px;font-size:12px;line-height:1.25;font-weight:600;color:var(--qc)}
 .step.lv2 .ltag:not(:empty){display:inline-block}.step.lv2{background:#fff;border-color:var(--ln2);box-shadow:var(--sh)}
 .step.lv0{opacity:.38}.step[aria-pressed="true"]{background:#fff;border-color:var(--ink);box-shadow:var(--sh);opacity:1}
@@ -122,6 +122,7 @@ main>section{padding:44px 0}.sh{margin-bottom:24px;max-width:48em}.sh h2{font-si
 .qs li{padding:16px 0;gap:4px}.qq{font-size:15px;font-weight:600}.qi span{color:var(--mut);margin-right:6px}
 footer.src{padding:32px 0 56px;font-size:12.5px;color:var(--mut)}footer.src a{word-break:break-all}
 @media(max-width:559px){
+.logo{width:128px}.tsep{padding-left:0;border-left:0}.brand{gap:4px 12px}
 .tabs{display:grid;width:100%}.tabs.g2{grid-template-columns:1fr 1fr}.tabs.sm{grid-template-columns:1fr}
 .cell{padding:9px;gap:8px}.step{flex-direction:column;gap:4px;padding:8px 9px}.dot,.pct{margin-top:0}.pct{height:20px;min-width:0}
 }
@@ -147,7 +148,10 @@ footer.src{padding:32px 0 56px;font-size:12.5px;color:var(--mut)}footer.src a{wo
 <body>
 <div class="topbar" id="topbar" hidden>
 <div class="wrap top-in fxw">
-<span class="brand"><span class="bmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="top-brand">えりわけ</span></span>
+<div class="brand fxw">
+<svg class="logo" viewBox="16 4 248 110" role="img" aria-label="eriwake（えりわけ）"><path d="M140 8V26M140 92V110M18 59H48M232 59H262" stroke="#C9CED6" stroke-width="1.2"/><circle cx="28" cy="17" r="3.8" fill="var(--q1)"/><circle cx="252" cy="17" r="3.8" fill="var(--q2)"/><circle cx="28" cy="101" r="3.8" fill="var(--q3)"/><circle cx="252" cy="101" r="3.8" fill="var(--q4)"/><text x="140" y="64" text-anchor="middle" font-size="37" font-weight="700" letter-spacing="-.6"><tspan fill="var(--q1)">e</tspan><tspan fill="var(--q2)">ri</tspan><tspan fill="var(--q3)">wa</tspan><tspan fill="var(--q4)">ke</tspan></text><text x="140" y="83" text-anchor="middle" font-size="11" fill="#5B6470">え&#x2002;り&#x2002;わ&#x2002;け</text></svg>
+<span class="tsep" id="top-brand" hidden></span>
+</div>
 <span id="top-meta"></span>
 </div>
 </div>
@@ -266,7 +270,7 @@ footer.src{padding:32px 0 56px;font-size:12.5px;color:var(--mut)}footer.src a{wo
 <div class="wrap" id="empty-wrap" hidden><div class="empty sf"><h1>えりわけ相談用HTMLテンプレート</h1><p>このファイルにはまだ相談内容が入っていません。相談でわかった内容だけをページ末尾の JSON データに差し込んで表示します。</p></div></div>
 <noscript><p class="wrap" style="padding:20px 0">相談内容の表示には JavaScript が必要です。</p></noscript>
 
-<!-- JSON枠(判明分のみ): meta/assumptions/showGuide/steps/lensOrder/lensSummaries/leadTime/burden/summary/migrations/partialHelps/openQuestions/showCautions -->
+<!-- JSON: meta/assumptions/showGuide/steps/lensOrder/lensSummaries/leadTime/burden/summary/migrations/partialHelps/openQuestions/showCautions -->
 <script type="application/json" id="consultation-data">
 {}
 </script>
@@ -312,7 +316,7 @@ const hasSh=hasS&&steps.some(s=>+s.share>0),hasInv=hasS&&steps.some(s=>!!s.invis
 /* Header */
 const title=m.title||(m.topic?`「${m.topic}」をAIにどこまで任せられるか考える`:"相談内容をAIにどこまで任せられるか考える");
 document.title=title;$("page-title").textContent=title;
-if(m.topic)$("top-brand").textContent="えりわけ / "+m.topic;
+setT("top-brand",m.topic);
 $("top-meta").textContent=[m.round,m.date].filter(Boolean).join("  ");
 if(m.frameworkIntro)$("framework-intro").textContent=m.frameworkIntro;
 if(m.scope||m.summary||asmp?.length){

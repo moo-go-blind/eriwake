@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" width="720" alt="eriwake（えりわけ）ロゴ">
+</p>
+
 # eriwake（えりわけ）
 
 **「これAIに任せられる？」を会話しながら2つの質問・4つの場所で一緒に整理し、チャット画面の図解で振り返れるAIスキルです。**
@@ -79,7 +83,7 @@ flowchart TD
 | [template.html](template.html) | わかっている枠だけを表示する単一HTMLテンプレート（見本データなし・スマホとPC両対応・オフライン完結） |
 | [prompt.md](prompt.md) | スキル機能のないチャットAIへそのまま貼って使える前提文 |
 | [diagram-elements.md](diagram-elements.md) | HTML図解の枠と表示条件の仕様 |
-| `assets/` | README用の画面プレビュー画像 |
+| `assets/` | README用のロゴ画像と画面プレビュー画像 |
 
 ## 出典
 
