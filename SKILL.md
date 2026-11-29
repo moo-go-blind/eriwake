@@ -73,6 +73,16 @@ multiplying case-by-case judgments, which weakens it as a sorting tool.
    used and the unknowns that would move the estimate most. The baseline for comparison is the
    current human performance (error and rework rates), not perfection.
 
+## Presentation during a consultation
+
+The user typically starts a consultation without knowing this framework. Do not assume they asked
+for a quadrant analysis: present the analysis as "dividing what you described this way, it looks
+like this", together with a diagram, and then continue the consultation from their corrections.
+When an HTML diagram template accompanies this skill (a template built from the four pillars:
+quadrant map / decomposition with viewpoint lenses / net estimate / migration arrows), fill it
+with the current consultation's content — the actual job's steps, shares, forms, net figures and
+migration conditions — and show that, rather than a fixed explanatory page.
+
 ## Cautions
 
 - Never headline a single percentage. "30% less labour time" is easily misread as "30% fewer people".
