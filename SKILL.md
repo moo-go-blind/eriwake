@@ -88,12 +88,12 @@ description: |
 ## 6. 画面表示（Canvas・プレビュー優先）とHTMLの作り方
 
 - **表示の優先順位**：Gemini（Canvas / Task）、Claude（Artifacts）、ChatGPT（Canvas）、Antigravity のプレビュー機能がある環境では、ダウンロード用コード渡しにせず**チャット画面内または横のプレビュー上で直接HTMLを描画する**（Antigravity 等ではワークスペース保存だけで終わらせずHTMLアーティファクトとして出し、初回などコンパクトなら画面内埋め込みも活用）。プレビュー非対応環境ではチャット本文の表・箇条書きで読める形にし、HTMLは希望時のみ添える。
-- **`template.html` の使い方**：ファイル操作できる環境では、見本データが空（`{}`）の `template.html` を複製し、末尾の `<script type="application/json" id="consultation-data">` の JSON だけ差し替える（未入力の枠は自動で非表示）。元の `template.html` は書き換えない。
-- **Canvas・Artifacts へ直接HTMLを書く環境**：`template.html` 全文を丸写しせず、その段階でわかっている枠だけの軽量な単一HTML（外部CDN不使用・タップ操作・スマホとPC両対応・出典リンク付き）を直接出力する。
+- **`template.html` がある環境**：ファイル操作や添付ファイルで `template.html` を使える環境では、独自に簡易HTMLを書き直さず、`template.html` を複製して末尾の `<script type="application/json" id="consultation-data">` の JSON だけ差し替える（元の `template.html` は書き換えない）。
+- **Canvas・Artifacts へ直接HTMLを書く環境**：`template.html` を使えない場合は、単一HTML（外部CDN不使用・スマホとPC両対応・出典リンク付き）を直接出力する。**Canvas でボタンが確実に動くよう、HTML属性の `onclick="..."` は絶対に使わず、画面に出す全ボタン・タブ・作業カード・開閉枠に必ず動作処理を書く。`</body>` 直前の `<script>` で `DOMContentLoaded` 対応のうえ、`addEventListener("click", ...)` と `e.target.closest("button, [data-action]")` のイベント委譲で実装し（`e.target.dataset` は直接読まない）、再描画後も反応する形にする**。
 - **見た目（モダン・シック）**：白背景（`#FFFFFF`）・淡いグレー面（`#F7F8FA`）・黒文字（`#0E1116`）・細い1px区切り線・ゴシック体（`font-feature-settings: "palt" 1`）を基調とし、4つの場所の色は彩度を抑えた4色（`#1B6B5A` / `#9A6728` / `#36528C` / `#9B4347`）の点・細身バー・淡い面だけに絞る。ベージュ背景＋明朝体、丸数字見出し、太い色線、カードの多重入れ子は避ける。
 - **段階ごとの入力枠**：見出しは `meta.topic` から自動生成（「『〈テーマ〉』をAIにどこまで任せられるか考える」）。
-  - 整理 1回目：`meta`、`assumptions`、`showGuide: true`、`steps`（5〜8個・未確認なら `share` 省略、人が中心の作業等に `aiHelp`）、定性的な `burden`（わかれば）、`openQuestions`。
-  - 整理 2回目以降：`showGuide: "compact"` に切り替え、会話で増えた `steps[].share`、`lensOrder`・`lensSummaries`（2個以上）、数値または時期別の `burden`、`summary`、`migrations`（特に `4→3` や `2→1` の作り替え案）、`partialHelps`（場所を移さず向き合う工夫・`humanCore`・`caution`）、`openQuestions` を追加する。
+  - 整理 1回目：`meta`、`assumptions`、`showGuide: true`、`steps`（5〜8個・未確認なら `share` 省略、人が中心の作業等に `aiHelp`）、定性的な `burden`（わかれば）、`openQuestions`（時間の割合や確認の重さを聞く問いを含める）。
+  - 整理 2回目以降：**ユーザーから「時間の目安を出して」と催促されなくても、主要6枠を自動でそろえて出す**。①4つの場所の時間割合バーと作業ごとの時間の目安（`steps[].share`：正確な数字が未確認でも会話から合計100%の仮配分を置き、`assumptions` に「時間の割合や負担の数字は会話からの仮の目安（ズレがあれば修正可）」と明記）、②折りたたみ式の見取り図（`showGuide: "compact"`）、③4つの場所マップ＋見方切り替えタブ＋作業クリック詳細パネル（`lensOrder`・`lensSummaries` 2〜4個）、④減らせる負担と新しく増える負担の比較バー＋3つの見通し（`burden`・`summary`）、⑤やり方や目的を変えたときの移動図＋場所を移さず向き合う工夫と課題（`migrations` 特に `4→3`・`2→1`、`partialHelps` に `humanCore`・`caution`）、⑥これから確かめたいこと＋読むときの注意点・出典（`openQuestions`）。
 
 ## 7. 出典
 

@@ -287,18 +287,19 @@ footer.src{padding:32px 0 56px;font-size:12.5px;color:var(--mut)}footer.src a{wo
 <script>
 (()=>{
 "use strict";
-const $=id=>document.getElementById(id),$$=s=>document.querySelectorAll(s),show=(id,v=1)=>($(id).hidden=!v);
+const d=document,run=()=>{
+const $=id=>d.getElementById(id),$$=s=>d.querySelectorAll(s),show=(id,v=1)=>($(id).hidden=!v),isA=Array.isArray,J=(a,f)=>a.map(f).join("");
 const fmt=n=>String(Math.round(n*10)/10),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const H=(id,s)=>{$(id).innerHTML=s;show(id);},setT=(id,t)=>{if(t){$(id).textContent=t;show(id);}};
 const sa=(e,k,v)=>e.setAttribute("aria-"+k,v),setP=(id,a,cur)=>$$(`#${id} button`).forEach(b=>sa(b,"pressed",b.dataset[a]===cur));
-const on=(id,sel,fn)=>($(id).onclick=e=>{const b=e.target.closest(sel);if(b)fn(b);});
+const on=(id,sel,fn,ev="click")=>$(id).addEventListener(ev,e=>{const b=sel?e.target?.closest?.(sel):e;if(b)fn(b,e);});
 
 let D={};
 try{const r=($("consultation-data").textContent||"").trim();if(r)D=JSON.parse(r);}catch{}
-const {meta:m={},assumptions:asmp,steps:rawS,burden:B,summary:S,migrations:rawM,partialHelps:rawP,openQuestions:Qs,lensOrder:lo,lensSummaries:ls,leadTime:lt,showGuide:sg,showCautions:sc}=D;
-const steps=Array.isArray(rawS)?rawS:[],hasS=steps.length>0;
+const{meta:m={},assumptions:asmp,steps:rawS,burden:B,summary:S,migrations:rawM,partialHelps:rawP,openQuestions:Qs,lensOrder:lo,lensSummaries:ls,leadTime:lt,showGuide:sg,showCautions:sc}=D;
+const steps=isA(rawS)?rawS:[],hasS=steps.length>0;
 const hasB=!!(B&&(B.phases?.length||B.items?.length)),hasSum=!!(S&&(S.time||S.wait||S.quality));
-const hasM=Array.isArray(rawM)&&rawM.length>0,expP=Array.isArray(rawP)&&rawP.length?rawP:null,hasQ=Array.isArray(Qs)&&Qs.length>0;
+const hasM=isA(rawM)&&rawM.length>0,expP=isA(rawP)&&rawP.length?rawP:null,hasQ=isA(Qs)&&Qs.length>0;
 if(!hasS&&!hasB&&!hasSum&&!hasM&&!expP&&!hasQ&&!(m.topic||m.title||m.summary)){show("empty-wrap");return;}
 show("topbar");show("app");
 
@@ -319,19 +320,19 @@ const WALL={
 horizontal:["左右の境界（相手や状況で変わる → 正解が決まっている）は、AIが賢くなっても勝手には越えられません。","頼み方の言い回しを工夫するより、人が条件とOKの基準を切り出して「探して絞る」や「AIに任せやすい」側へ作り替えることがカギです。ただし、測りやすい数字だけで無理に決めると本来の目的からずれる危険があります。"],
 vertical:["上下の境界（試してわかる → すぐ答えが出る）は、主にAIや道具の進歩で越えやすくなります。","いつ変わるかは読みにくく、上へ移ったとしても「相手や状況で変わる」側の作業では人による確認が欠かせません。"]
 };
-const byId={};steps.forEach((s,i)=>{s.id||="step_"+(i+1);byId[s.id]=s;});
+const byId={};steps.forEach((s,i)=>{if(!s.id)s.id="step_"+(i+1);byId[s.id]=s;});
 const hasSh=hasS&&steps.some(s=>+s.share>0),hasInv=hasS&&steps.some(s=>!!s.invisible);
 
 /* Header */
 const title=m.title||(m.topic?`「${m.topic}」をAIにどこまで任せられるか考える`:"相談内容をAIにどこまで任せられるか考える");
-document.title=title;$("page-title").textContent=title;
+d.title=title;$("page-title").textContent=title;
 setT("top-brand",m.topic);
 $("top-meta").textContent=[m.round,m.date].filter(Boolean).join("  ");
 if(m.frameworkIntro)$("framework-intro").textContent=m.frameworkIntro;
 if(m.scope||m.summary||asmp?.length){
 $("hero-grid").classList.add("has-case");show("case-box");$("case-topic").textContent=m.topic||title;
 setT("case-scope",m.scope);setT("case-summary",m.summary);
-if(asmp?.length){show("assumptions-wrap");$("case-assumptions").innerHTML=asmp.map(a=>`<li>${esc(a)}</li>`).join("");}
+if(asmp?.length){show("assumptions-wrap");$("case-assumptions").innerHTML=J(asmp,a=>`<li>${esc(a)}</li>`);}
 }
 if(hasSh){
 show("mix-block");if(m.topic)$("mix-label").textContent=`「${m.topic}」の作業を4つの場所に分けた時間の割合（目安）`;
@@ -349,15 +350,15 @@ $("mixbar").innerHTML=bar;sa($("mixbar"),"label","4つの場所の時間割合�
 const gM=sg===undefined?true:sg;
 if(gM!==false){
 show("sec-guide");
-$("qmatrix").insertAdjacentHTML("beforeend",[1,2,3,4].map(q=>{const[l,,ax,t,d,ex,fm]=Q[q];return `<article class="qcard q${q}"><div class="qtop fxw"><span class="qno">${l}</span><span class="mut">${ax}</span></div><h3 class="qtitle">${t}</h3><p class="qdef">${d}</p><dl class="qmeta"><dt>たとえば</dt><dd>${ex}</dd><dt>よくある任せ方</dt><dd><ul class="qforms">${fm.map(([k,v])=>`<li><b>${k}</b>：${v}</li>`).join("")}</ul></dd></dl></article>`;}).join(""));
+$("qmatrix").insertAdjacentHTML("beforeend",J([1,2,3,4],q=>{const[l,,ax,t,d,ex,fm]=Q[q];return `<article class="qcard q${q}"><div class="qtop fxw"><span class="qno">${l}</span><span class="mut">${ax}</span></div><h3 class="qtitle">${t}</h3><p class="qdef">${d}</p><dl class="qmeta"><dt>たとえば</dt><dd>${ex}</dd><dt>よくある任せ方</dt><dd><ul class="qforms">${J(fm,([k,v])=>`<li><b>${k}</b>：${v}</li>`)}</ul></dd></dl></article>`;}));
 if(gM==="compact"){
 $("sec-guide").classList.add("gcomp");show("guide-head",0);show("guide-toggle");show("guide-body",0);
-$("guide-toggle").onclick=()=>{const o=$("guide-body").hidden;show("guide-body",o);sa($("guide-toggle"),"expanded",o);$("guide-toggle-label").textContent=o?"閉じる":"開く";};
+on("guide-toggle",0,()=>{const o=$("guide-body").hidden;show("guide-body",o);sa($("guide-toggle"),"expanded",o);$("guide-toggle-label").textContent=o?"閉じる":"開く";});
 }
 }
 
 /* Steps & Lenses */
-const lenses=hasS&&Array.isArray(lo)?[...new Set(lo)].filter(k=>LENS[k]).slice(0,4):[];
+const lenses=hasS&&isA(lo)?[...new Set(lo)].filter(k=>LENS[k]).slice(0,4):[];
 const hasL=lenses.length>=2,stS={lens:hasL?lenses[0]:null,sel:null};
 const lInfo=(st,l)=>{
 if(!l)return{lv:1,t:"",n:""};
@@ -387,12 +388,12 @@ if(hasS){
 show("sec-steps");
 $("steps-lead").textContent=hasL?"作業の配置はそのままに、見方だけを切り替えて比べられます。気になる作業を押すと、その場所に置いた理由が見られます。":"お聞きした作業を4つの場所に置いてみました。気になる作業を押すと、その場所に置いた理由とおすすめの任せ方が見られます。";
 if(hasL){
-H("lens-ctl",lenses.map(k=>`<button type="button" data-lens="${k}" aria-pressed="${k===stS.lens}">${LENS[k][0]}</button>`).join(""));
+H("lens-ctl",J(lenses,k=>`<button type="button" data-lens="${k}" aria-pressed="${k===stS.lens}">${LENS[k][0]}</button>`));
 on("lens-ctl","button",b=>{stS.lens=b.dataset.lens;uLens();});
 }
 for(let q=1;q<=4;q++){
 const qs=steps.filter(s=>+s.quadrant===q),sum=qs.reduce((a,s)=>a+(+s.share||0),0);
-$("workmap").querySelector(`.cell[data-q="${q}"]`).innerHTML=`<div class="chead"><span>${Q[q][0]}</span>${hasSh?`<span class="ch-sub">計 ${fmt(sum)}%</span>`:""}</div><div class="csteps">${qs.length?qs.map(st=>`<button type="button" class="step q${q}${st.invisible?" invisible":""}" data-id="${esc(st.id)}" aria-pressed="false">${hasSh?`<span class="pct" aria-hidden="true">${+st.share?st.share+"%":"—"}</span>`:`<span class="dot" aria-hidden="true"></span>`}<span class="stxt"><span class="nm">${esc(st.name)}</span>${st.form?`<span class="fm">${esc(st.form)}</span>`:""}<span class="ltag"></span></span></button>`).join(""):`<p class="cempty">該当なし</p>`}</div>`;
+$("workmap").querySelector(`.cell[data-q="${q}"]`).innerHTML=`<div class="chead"><span>${Q[q][0]}</span>${hasSh?`<span class="ch-sub">計 ${fmt(sum)}%</span>`:""}</div><div class="csteps">${qs.length?J(qs,st=>`<button type="button" class="step q${q}${st.invisible?" invisible":""}" data-id="${esc(st.id)}" aria-pressed="false">${hasSh?`<span class="pct" aria-hidden="true">${+st.share?st.share+"%":"—"}</span>`:`<span class="dot" aria-hidden="true"></span>`}<span class="stxt"><span class="nm">${esc(st.name)}</span>${st.form?`<span class="fm">${esc(st.form)}</span>`:""}<span class="ltag"></span></span></button>`):`<p class="cempty">該当なし</p>`}</div>`;
 }
 on("workmap","button.step",b=>{stS.sel=b.dataset.id;setP("workmap","id",stS.sel);rDet();});
 const lg=(hasInv?`<span><i class="lg-d"></i>点線の枠＝表に出にくい作業</span>`:"")+(hasL?`<span><i class="lg-r"></i>選択中・この見方で要となる作業</span>`:"");
@@ -411,13 +412,13 @@ const phs=B.phases?.length?B.phases:[{id:"d",label:"",desc:B.desc||"",items:B.it
 const SV="AIを使って減らせる負担",AD="AIを使うことで新しく増える負担";
 const autoO=(s,a)=>{const d=Math.round(s-a),m=`（目安 ${d} 減）`;return d>=35?["大きく減りそう"+m,"pos"]:d>=15?["すこし減りそう"+m,"pos"]:d>4?["わずかに減りそう"+m,"neutral"]:d>=-4?["ほぼ変わらない","neutral"]:[`かえって増えそう（目安 ${-d} 増）`,"neg"];};
 const bRow=(lb,val,cls,ar,segs,sub)=>`<div class="brow"><div class="bhead"><span${cls?` class="${cls}"`:""}>${lb}</span><span class="num">${val}</span></div><div class="trk" role="img" aria-label="${ar}">${segs}</div>${sub?`<p class="mut num">${sub}</p>`:""}</div>`;
-const bCol=(c,h,arr)=>`<div class="bcol ${c}"><h4>${h}</h4><ul class="dots">${(arr||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+const bCol=(c,h,arr)=>`<div class="bcol ${c}"><h4>${h}</h4><ul class="dots">${J(arr||[],x=>`<li>${esc(x)}</li>`)}</ul></div>`;
 const uB=()=>{
 setP("phase-ctl","phase",pId);
 const cur=phs.find(p=>p.id===pId)||phs[0];
 $("phase-desc").textContent=cur.desc||"";show("phase-desc",!!cur.desc);
 let any=0;
-$("burden-list").innerHTML=(cur.items||[]).map(it=>{
+$("burden-list").innerHTML=J(cur.items||[],it=>{
 const q=+it.quadrant||0,a=it.added,hasN=typeof it.saved==="number"&&a&&(typeof a.check==="number"||typeof a.redo==="number"||typeof a.setup==="number");
 if(hasN)any=1;
 const ch=hasN?+a.check||0:0,rd=hasN?+a.redo||0:0,su=hasN?+a.setup||0:0,tot=ch+rd+su,sv=hasN?+it.saved||0:0;
@@ -430,18 +431,18 @@ bars=`<div class="bbars">${bRow(SV,`目安 ${sv}`,"",`減らせる負担 目安$
 }
 const cols=(it.savedItems?.length||it.addedItems?.length)?`<div class="bcols">${bCol("sv",SV,it.savedItems)+bCol("ad",AD,it.addedItems)}</div>`:"";
 return `<div class="bcard"><div class="bh"><div><p class="bt fxw">${q?`<span class="qbadge q${q}">${Q[q][0]}</span>`:""}${esc(it.label||"")}</p>${it.steps?`<span class="bs">${esc(it.steps)}</span>`:""}</div>${out?`<div class="bo ${esc(tn)}"><small>AIで削減できる時間の目安</small><b>${esc(out)}</b></div>`:""}</div>${bars}${cols}${it.note?`<p class="bn">${esc(it.note)}</p>`:""}</div>`;
-}).join("");
+});
 show("b-legend",any);
 };
 if(phs.length>=2){
-H("phase-ctl",phs.map(p=>`<button type="button" data-phase="${esc(p.id)}" aria-pressed="${p.id===pId}">${esc(p.label)}</button>`).join(""));
+H("phase-ctl",J(phs,p=>`<button type="button" data-phase="${esc(p.id)}" aria-pressed="${p.id===pId}">${esc(p.label)}</button>`));
 on("phase-ctl","button",b=>{pId=b.dataset.phase;uB();});
 }
 setT("b-footnote",B.footnote);uB();
 }
 if(hasSum){
 const its=[["time","作業にかかる時間"],["wait","終わるまでの期間・待ち時間"],["quality","仕上がりやミスの心配"]].filter(([k])=>S[k]);
-if(its.length){if(its.length<3)$("three").classList.add("c2");H("three",its.map(([k,l])=>`<div class="fig"><h3>${l}</h3><p class="v">${esc(S[k].value||"—")}</p>${S[k].note?`<p>${esc(S[k].note)}</p>`:""}</div>`).join(""));}
+if(its.length){if(its.length<3)$("three").classList.add("c2");H("three",J(its,([k,l])=>`<div class="fig"><h3>${l}</h3><p class="v">${esc(S[k].value||"—")}</p>${S[k].note?`<p>${esc(S[k].note)}</p>`:""}</div>`));}
 }
 }
 
@@ -460,44 +461,46 @@ const uM=()=>{
 setP("wall-ctl","wall",mS.wall);
 const[wl,wb]=WALL[mS.wall],list=mFor(mS.wall),hA=mS.wall==="horizontal",gM={};
 $("wall-note").innerHTML=`<b>${wl}</b> ${wb}`;
-$("mig-list").innerHTML=list.map((x,i)=>{
+$("mig-list").innerHTML=J(list,(x,i)=>{
 const mid=x.id||"m"+i,o=mS.open===mid,nm=x.stepName||byId[x.stepId]?.name||"対象の作業";
 return `<li class="mig-item" data-open="${o}"><button type="button" class="mbtn" data-mid="${esc(mid)}" aria-expanded="${o}"><span class="mno">${i+1}</span><span><span class="mut">${Q[x.from][0]} → ${Q[x.to][0]}</span><span class="mstep">${esc(nm)}</span><span class="mcond">変えること：${esc(x.condition||"")}</span></span><span class="mcar">${o?"閉じる":"詳細"}</span></button><div class="mmore"${o?"":" hidden"}>${x.cost?`<div class="mb"><b>変えるための手間</b>${esc(x.cost)}</div>`:""}${x.caution?`<div class="mb w${hA?"":" v"}"><b>気をつけたい点</b>${esc(x.caution)}</div>`:""}</div></li>`;
-}).join("");
-list.forEach(x=>(gM[`${x.from}-${x.to}`]||=[]).push(x));
+});
+list.forEach(x=>{const k=`${x.from}-${x.to}`;(gM[k]=gM[k]||[]).push(x);});
 const mk=(id,fl)=>`<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${fl}"/></marker>`;
 const dv=(x1,y1,x2,y2,a)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a?K:"#D8DCE3"}" stroke-width="${a?1.8:1}"${a?' stroke-dasharray="5 4"':""}/>`;
 $("mig-svg").innerHTML=`<defs>${mk("ah",K)+mk("ahd","#9EA6B2")}</defs>`
-+[1,2,3,4].map(q=>{const x=q%2?8:206,y=q<=2?8:160;return `<rect x="${x}" y="${y}" width="186" height="142" rx="10" fill="var(--q${q}t)" stroke="var(--ln)"/><text x="${x+12}" y="${q<=2?y+24:y+128}" fill="var(--q${q})">${Q[q][0]}</text>`;}).join("")
++J([1,2,3,4],q=>{const x=q%2?8:206,y=q<=2?8:160;return `<rect x="${x}" y="${y}" width="186" height="142" rx="10" fill="var(--q${q}t)" stroke="var(--ln)"/><text x="${x+12}" y="${q<=2?y+24:y+128}" fill="var(--q${q})">${Q[q][0]}</text>`;})
 +dv(200,4,200,306,hA)+dv(4,155,396,155,!hA)
-+list.map((x,i)=>{
++J(list,(x,i)=>{
 const mid=x.id||"m"+i,g=gM[`${x.from}-${x.to}`],off=(g.indexOf(x)-(g.length-1)/2)*36;
 const A=C[x.from],B=C[x.to],dx=B[0]-A[0],dy=B[1]-A[1],ln=Math.hypot(dx,dy)||1,ux=dx/ln,uy=dy/ln;
 const px=Math.abs(ux)>.5?42:0,py=Math.abs(uy)>.5?28:0,sx=A[0]+ux*px-uy*off,sy=A[1]+uy*py+ux*off,ex=B[0]-ux*px-uy*off,ey=B[1]-uy*py+ux*off;
 const mx=(sx+ex)/2,my=(sy+ey)/2,a=mS.open===mid,nm=x.stepName||byId[x.stepId]?.name||"";
 return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${a?K:"#9EA6B2"}" stroke-width="${a?2.2:1.5}" marker-end="url(#${a?"ah":"ahd"})"/><g class="mbadge" data-mid="${esc(mid)}" tabindex="0" role="button" aria-label="案${i+1}：${esc(nm)}"><circle class="ring" cx="${mx}" cy="${my}" r="13" fill="${a?K:"#fff"}" stroke="${K}" stroke-width="1.5"/><text x="${mx}" y="${my+4}" text-anchor="middle" fill="${a?"#fff":K}">${i+1}</text></g>`;
-}).join("");
+});
 };
 on("mig-list","button.mbtn",b=>tog(b.dataset.mid));
 on("mig-svg","g.mbadge",g=>tog(g.dataset.mid));
-$("mig-svg").onkeydown=e=>{const g=e.target.closest("g.mbadge");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tog(g.dataset.mid);}};
+on("mig-svg","g.mbadge",(g,e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tog(g.dataset.mid);}},"keydown");
 if(hL.length&&vL.length){show("wall-ctl");on("wall-ctl","button",b=>{mS.wall=b.dataset.wall;const l=mFor(mS.wall);mS.open=l.length?(l[0].id||"m0"):null;uM();});}
 uM();
-}else{show("wall-note",0);document.querySelector(".migl").hidden=true;}
+}else{show("wall-note",0);d.querySelector(".migl").hidden=true;}
 if(partials.length){
 show("partial-wrap");
 if(!hasM)Object.assign($("partial-wrap").style,{marginTop:"0",paddingTop:"0",borderTop:"0"});
 if(partials.length>=2)$("partial-list").classList.add("multi");
-$("partial-list").innerHTML=partials.map(p=>{
+$("partial-list").innerHTML=J(partials,p=>{
 const st=p.stepId?byId[p.stepId]:null,q=+(p.quadrant||st?.quadrant)||0,nm=p.stepName||st?.name||"";
 return `<li class="pcard sf"><div class="ptop fxw">${q?`<span class="qbadge q${q}">${Q[q][0]}</span>`:""}${nm?`<span class="pname">${esc(nm)}</span>`:""}</div>${p.help?`<p class="ptext">${esc(p.help)}</p>`:""}${p.humanCore?`<p class="pcore">人が中心として担う部分：${esc(p.humanCore)}</p>`:""}${p.caution?`<p class="pcore">気をつけたい課題：${esc(p.caution)}</p>`:""}</li>`;
-}).join("");
+});
 }
 }
 
 /* Questions & Cautions */
-if(hasQ){show("sec-qs");$("questions").innerHTML=Qs.map(q=>`<li><span class="qq">${esc(q.question)}</span>${q.impact?`<span class="qi"><span>わかると変わること：</span>${esc(q.impact)}</span>`:""}</li>`).join("");}
+if(hasQ){show("sec-qs");$("questions").innerHTML=J(Qs,q=>`<li><span class="qq">${esc(q.question)}</span>${q.impact?`<span class="qi"><span>わかると変わること：</span>${esc(q.impact)}</span>`:""}</li>`);}
 if(sc!==false)show("sec-cautions");
+};
+if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",run);else run();
 })();
 </script>
 </body>
