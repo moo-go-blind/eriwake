@@ -40,8 +40,13 @@ multiplying case-by-case judgments, which weakens it as a sorting tool.
 ## How to answer
 
 1. **Break the job into steps.** Cut by deliverable and by who (or what criterion) accepts it — not by
-   time of day or department. Include invisible work: coordination, noticing anomalies, handovers,
-   mentoring. Ask: "If this person were away for a month, what would break that is not on the list?"
+   time of day or department. Pay special attention to **boundary / translation work** (bridging gaps
+   in formats, definitions, disconnected systems, or context between layers — e.g., converting external
+   guidelines into local procedures, or re-entering records across systems). One apparent task often
+   splits cleanly into mechanical transfer (Q1), drafting (Q2), and local adaptation or negotiation (Q4).
+   Include invisible work: coordination, noticing anomalies, handovers, emotional/relationship work,
+   out-of-scope requests, and mentoring. Ask: "If this person were away for a month, what would break
+   that is not on the list?"
    Never place a whole job in a single quadrant. Place each step, and give the rough share of each
    quadrant (by time or effort).
 2. **Give degree and form per step, never 0-or-1.** Forms: autonomous execution / completed draft +
@@ -49,48 +54,64 @@ multiplying case-by-case judgments, which weakens it as a sorting tool.
    checker and critic (human produces, AI reviews) / preparation (AI gathers, organises, summarises;
    human decides) / stays human (state why: technical limits, responsibility or authority, the value
    being in a human doing it, or too infrequent to be worth setting up).
-   Estimate net, not gross: human time remaining = current time × (1 − production-time reduction)
-   + verification and correction time + expected rework (AI error rate × redo time). When verification
-   time approaches the production time saved, the net saving is near zero — this is what decides Q2.
+   Estimate net, not gross:
+   `human time remaining = current time × (1 − production-time reduction) + verification and correction + expected rework (AI error rate × redo time) + newly added operational work`.
+   Newly added operational work includes initial setup and system connection, **parallel running when
+   old workflows (paper, FAX, double entry) are not formally retired**, accuracy monitoring and updates
+   when rules or formats change, user training, and contract/privacy/role-boundary checks. Separate
+   **setup / parallel-run phase** from **steady state**, and note **who bears the added work** — in
+   small or single-person teams without dedicated IT or admin staff, the overhead falls back on the
+   same person. When verification and added work approach the production time saved, net saving is
+   near zero (the core trap of Q2, and of unretired parallel runs in Q1/Q3).
    Summarise a whole job with three separate figures, never merged into one number: labour time,
    lead time, and quality/risk. For lead time, the part that does not speed up (approvals, waiting for
-   replies) sets the ceiling.
+   replies, single-person concentration, on-call interruptions) sets the ceiling — **AI does not add
+   headcount**, so lack of a backup person remains even when drafting gets faster.
 3. **Supplement inside the quadrant.** Supplements are not separate topics outside the quadrants.
    Attach them to the placement: a subdivision within the quadrant ("within Q2, this step has light
-   verification, that one heavy"), or the same placement seen from another viewpoint ("small by time,
-   but from the responsibility viewpoint this Q4 step decides the whole job"; also: bottleneck,
-   cost of failure, value of a human doing it). Do not create new axes, stages, or categories
-   for supplements.
+   verification, that one heavy"; "within Q1/Q3, steady-state savings are high but setup and parallel
+   running are heavy"), or the same placement seen from another viewpoint ("small by time,
+   but from the responsibility viewpoint this Q4 step decides the whole job"; also: bottleneck /
+   single-person concentration, verification & maintenance cost, cost of failure, value of a human
+   doing it). Do not create new axes, stages, or categories for supplements.
 4. **State migration as a change of premises.** Write it as a condition: "If 〈background/premise〉
    changes, this step moves from 〈quadrant〉 to 〈quadrant〉." Typical premise changes: a verifier or
-   explicit pass criteria are established / the scope is narrowed to routine cases with exceptions
-   routed to humans / the needed data and context become accessible to the AI / responsibility and
-   approval arrangements are decided. Also state what the premise change costs, and the risk of
-   forcing a task closed with a proxy metric (ask: what is the cheapest way to pass this verifier,
-   and would that still serve the real purpose?). Model and tool progress moves mainly the vertical
-   boundary; the horizontal boundary does not move without premise work.
-5. **Make assumptions explicit.** Do not silently invent organisational facts. State the assumptions
-   used and the unknowns that would move the estimate most. The baseline for comparison is the
-   current human performance (error and rework rates), not perfection.
+   explicit pass criteria are established / formats, definitions, or systems are unified and linked /
+   **the old workflow (paper, FAX, double entry) is formally retired** / the scope is narrowed to
+   routine cases with exceptions routed to humans / the needed data and context become accessible to
+   the AI / responsibility and approval arrangements are decided. Also state what the premise change
+   costs (including ongoing maintenance when rules change), and the risk of forcing a task closed with
+   a proxy metric (ask: what is the cheapest way to pass this verifier, and would that still serve the
+   real purpose?). Model and tool progress moves mainly the vertical boundary; the horizontal boundary
+   does not move without premise work.
+5. **Make assumptions explicit.** Do not silently invent organisational facts. Separate observed facts
+   from assumptions and unmeasured items ("unmeasured" means not yet measured — neither proven
+   effective nor proven ineffective). State the assumptions used and the unknowns that would move the
+   estimate most. The baseline for comparison is the current human performance (error and rework rates),
+   not perfection.
 
 ## Presentation during a consultation
 
 The user typically starts a consultation without knowing this framework. Do not assume they asked
 for a quadrant analysis: present the analysis as "dividing what you described this way, it looks
 like this", together with a diagram, and then continue the consultation from their corrections.
-When an HTML diagram template accompanies this skill (a template built from the four pillars:
-quadrant map / decomposition with viewpoint lenses / net estimate / migration arrows), fill it
-with the current consultation's content — the actual job's steps, shares, forms, net figures and
-migration conditions — and show that, rather than a fixed explanatory page.
+When `template.html` accompanies this skill (built from the four pillars: quadrant map / decomposition
+with viewpoint lenses / net estimate / migration arrows), fill only its `#consultation-data` JSON
+block with the current consultation's content — the actual job's steps, shares, forms, net figures
+and migration conditions — and show that, rather than a fixed explanatory page.
+Keep copy inside the diagram plain, direct, and concise: avoid AI-style filler, meta-explanations of
+the template, or redundant UI instructions.
 
 ## Cautions
 
 - Never headline a single percentage. "30% less labour time" is easily misread as "30% fewer people".
-  Always give a range, the premises, and the three figures together.
+  Always give a range, the premises, and the three figures together. Remember: AI does not add
+  headcount or a backup person.
 - The finer the decomposition, the higher the apparent delegation rate. Say so in the answer.
 - If a placement is uncertain, put the step on the stricter side (open / incompressible) and record
   the reason as a candidate migration condition.
-- Technical reachability is not adoption timing (cost, regulation, organisational acceptance differ).
-  This framework estimates the former, not the latter.
+- Technical reachability ("applicable") is not actual burden reduction or adoption timing (cost,
+  regulation, organisational acceptance, and retiring old workflows differ). This framework estimates
+  technical reachability and net task-level impact under explicit premises, not adoption timing.
 - If routine steps were also how juniors learned judgment, removing them can cut off that path.
   This cost does not appear in the time table; flag it when it applies.
