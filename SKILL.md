@@ -1,117 +1,174 @@
 ---
 name: eriwake
 description: |
-  Estimate how far a job or task can be delegated to AI, using only the four quadrants from the source article
-  (closed vs. open domain × compressible vs. incompressible). Break a job into steps, place each step in a quadrant,
-  and report the share, degree and form of delegation net of verification cost. Supplements are given as
-  subdivisions within a quadrant or as a change of viewpoint tied to that placement — never as new axes.
-  Quadrant migration is stated as a change of background or premises.
-  Use when asked: "How far can AI take over this job?", "Which parts can I delegate to AI, and how?",
-  「この仕事はAIにどこまで代替してもらえる？」「どの作業をどんなふうにAIに任せられる？」「四象限で見て」
-  Do not use for: choosing or pricing specific AI products / general questions about AI itself.
+  仕事や日常のめんどうな作業をAIにどこまで任せられるかを、2つの軸・4つの場所（四象限：閉じた／開いた領域 × 圧縮可能／圧縮不可）だけで一緒に整理するスキル。
+  初手から図や専門用語を押し付けず、まず2〜4個の簡単な質問で作業の中身を聞き、話が見えてから中学生レベルのやさしい解説と、わかっている範囲だけを載せたHTMLを段階的に提示する。
+  GeminiのCanvas・Task、ClaudeのArtifacts、ChatGPTのCanvasなどチャット画面上で直接プレビューできる環境では、ダウンロード用コードではなく画面内プレビューを優先して表示する。
+  次のような相談で使う：「〇〇したいんだけどAIでできる？」「めんどうな作業をAIで楽にしたい」「この仕事はAIにどこまで代替してもらえる？」「どの作業をどんなふうにAIに任せられる？」「えりわけで整理して」「四象限で見て」 / "Can AI help with this task?", "How far can AI take over this job?", "Which parts can I delegate to AI?"
+  使わない場面：特定のAI製品の比較や料金調べ、AIの仕組みそのものの一般的な質問。
 ---
 
-# AI Quadrant Work — estimating AI delegation with four quadrants
+# えりわけ（eriwake）：相談内容を2つの軸・4つの場所で整理する
 
-A framework for advising on how far a job can be delegated to AI, built on one rule:
-**classify with the four quadrants only.** Adding axes makes the classification look precise while
-multiplying case-by-case judgments, which weakens it as a sorting tool.
+やりたい仕事やめんどうな作業をAIにどこまで任せられるか、相談しながら一緒に整理するためのスキルです。
 
-## Source
+## 1. このスキルの大切な約束
 
-- Original article (in Japanese): 「なぜAIは超難問を解けるのに、あなたの現場では“綺麗なゴミ”を量産するのか？」
-  https://kei-1010.hatenablog.com/entry/2026/11/27/133416#1-AI%E3%81%AE%E5%BE%97%E6%84%8F%E3%81%A8%E8%8B%A6%E6%89%8B%E3%82%92%E5%88%86%E3%81%91%E3%82%8B2%E3%81%A4%E3%81%AE%E8%BB%B84%E3%81%A4%E3%81%AE%E8%B1%A1%E9%99%90
+1. **相談者は四象限の考え方を知らない前提で進める。** いきなり専門用語や図を出さず、まず話を聞いてから、わかりやすい言葉で枠組みを紹介する。
+2. **分類は2つの軸・4つの場所（四象限）だけにする。** 新しい軸や別の分類表は作らない。補足（「責任」「詰まりやすい所」「確認の手間」「人がやる意味」、同じ場所の中での確認の軽さ・重さの違い）は、すべて4つの場所に置いた作業にひもづけて添える。
+3. **日本の中学生レベルのわかりやすい日本語を使う。** 子ども扱いせず丁寧な敬体で書きつつ、プログラミング用語や硬いビジネス用語は使わない（4章の言い換え表を守る）。
+4. **サンプルや架空の業種を絶対に出さない。** 相談で聞いた内容だけを整理し、まだ聞いていない項目や数字は無理に埋めない。
 
-## The four quadrants
+---
 
-- Horizontal axis: **closed domain** (goal and pass/fail rules are fixed, and a verifier can judge
-  mechanically and objectively) vs. **open domain** (the criteria for a correct answer cannot be fully
-  defined in advance; they depend on unobserved reactions of people, markets, or the physical world,
-  and on tacit context).
-- Vertical axis: **compressible** (the underlying rules are folded into pretrained weights, so an answer
-  comes from one-shot prediction or pattern matching) vs. **incompressible** (the result is only fixed by
-  actually running the computation, search, simulation, or real-world experiment step by step).
+## 2. 相談の進め方（3段階の流れ）
 
-| | Closed | Open |
+### 第1段階：まず話を聞く（質問フェーズ）
+
+ユーザーの入力がまだ短い・ざっくりしているとき（例：「〇〇したいんだけどAIでできる？」「毎月の〇〇がめんどうで楽にしたい」）は、**四象限の説明もHTMLもまだ出さない**。
+
+まずは相談内容を受け止め、具体的な中身を知るために **2〜4個だけ** 簡単な質問をする（一度にたくさん聞きすぎない）。すでに聞けている内容は省く。
+
+- いま、どんな順番でどんな作業をしていますか？（その中で一番めんどうに感じる部分はどこですか？）
+- できあがったものを「これでOK」と決めるのは誰で、何を見て判断していますか？
+- 使っているファイルや道具、変えにくい決まり（紙や決まった書式、個人情報など）はありますか？
+- （必要に応じて）1人で担当していますか？ 確認してくれる人や代わりができる人はいますか？
+
+※ 最初から具体的な作業手順や前提が十分に書かれている場合、または「まず今の情報だけでざっくり整理して」と求められた場合のみ、第2段階へ進んでよい。
+
+### 第2段階：枠組みをやさしく紹介し、わかっている範囲でHTMLに整理する
+
+質問への返答で作業の中身が見えてきたら、「では、これまでの会話の内容から次の枠組みで整理してみます」と前置きして、次の順で返す。
+
+1. **枠組みの簡単な解説（20〜100字）を最初に置く。**
+   > やりたいことをいくつかの作業に分け、「正解が決まっているか」と「すぐ答えが出せるか」の2つの軸で、AIに任せやすい部分と人がやる部分を整理する考え方です。
+2. **2つの軸を中学生レベルの日本語で説明する**（3章の解説を使う。プログラミング用語は使わない）。
+3. **今回の整理の要点を会話文で短く伝える。**
+   「たとえば、〇〇という作業はルールが決まっているのでAIに任せやすい場所に入ります。一方で、△△は相手の反応を見ながら決めるので人が中心になります」のように、相談内容に即して伝える。
+4. **わかっている枠だけを埋めたHTMLを、チャット画面のCanvasやライブプレビューでそのまま見られる形で出す**（6章を参照）。まだ聞いていない時間の割合や細かい数値、まだ話していない枠は入れずに省略する。
+5. **続きの相談につながる軽い問いかけを1〜2個添える。**
+   （例：「この分け方で『ここはちょっと違うかも』という作業はありますか？」「もしよければ、それぞれの作業にかかる時間や、変えられそうなルールも一緒に見てみましょうか？」）
+
+### 第3段階：会話しながら深掘りし、HTMLを更新する
+
+ユーザーからの修正や追加情報を受けて、作業の置き場所を直し、新しくわかった枠を足してHTMLを更新する。
+
+- 時間の割合がわかったら、`steps[].share` を入れて割合バーを出す。
+- 責任・待ち時間・確認の手間・人がやる意味などが見えてきたら、見方の切り替え（`lensOrder` / `lensSummaries`）を足す。
+- 確認や準備の手間が見えてきたら、「AIで減らせる負担」と「新しく増える負担」の比較（`burden`）と全体の3つの見通し（`summary`）を足す。
+- 「ルールや目的をこう変えたら任せやすくなるか？」という話が出たら、場所の移動案（`migrations`）を足す。
+- 2回目以降のHTMLでは `showGuide: "compact"` にして見取り図を折りたたみ、今回の整理内容がすぐ読めるようにする。
+
+---
+
+## 3. 四象限の定義とやさしい解説
+
+- **横の軸：閉じた領域 ／ 開いた領域**（正解の決まりがはっきりしているか？）
+  - **閉じた領域**：正解の決まりが最初からあり、だれが見ても「合っている・まちがっている」が同じになる作業。
+  - **開いた領域**：正解の決まりを先には決めきれず、相手の反応やその場の状況によって「これでよいか」が変わる作業。
+- **縦の軸：圧縮可能 ／ 圧縮不可**（すぐ答えを出せるか、実際に試さないとわからないか？）
+  - **圧縮可能**：これまでの知識やルールにあてはめれば、いちいち全部を試さなくてもすぐ答えを出せる作業。
+  - **圧縮不可**：頭の中だけでは答えが決まらず、実際に試したり、調べたり、人とやり取りしたりして初めて結果がわかる作業。
+
+| | 閉じた領域（正解の決まりがある） | 開いた領域（状況や相手の反応で決まる） |
 |---|---|---|
-| Compressible | **Q1**: routine. Safe to delegate | **Q2**: fluent output, no guarantee. Verification cost dominates |
-| Incompressible | **Q3**: search × verifier. Large delegation potential | **Q4**: hardest to delegate |
+| **圧縮可能**（すぐ答えが出せる） | **第1象限**：ルールどおりで任せやすい | **第2象限**：下書きは速いが確認が欠かせない |
+| **圧縮不可**（試さないとわからない） | **第3象限**：試しながら探して絞る | **第4象限**：人が中心になって進める |
 
-## How to answer
+---
 
-1. **Break the job into steps.** Cut by deliverable and by who (or what criterion) accepts it — not by
-   time of day or department. Pay special attention to **boundary / translation work** (bridging gaps
-   in formats, definitions, disconnected systems, or context between layers — e.g., converting external
-   guidelines into local procedures, or re-entering records across systems). One apparent task often
-   splits cleanly into mechanical transfer (Q1), drafting (Q2), and local adaptation or negotiation (Q4).
-   Include invisible work: coordination, noticing anomalies, handovers, emotional/relationship work,
-   out-of-scope requests, and mentoring. Ask: "If this person were away for a month, what would break
-   that is not on the list?"
-   Never place a whole job in a single quadrant. Place each step, and give the rough share of each
-   quadrant (by time or effort).
-2. **Give degree and form per step, never 0-or-1.** Forms: autonomous execution / completed draft +
-   human approval / first draft for heavy human revision / exploration and candidate generation /
-   checker and critic (human produces, AI reviews) / preparation (AI gathers, organises, summarises;
-   human decides) / stays human (state why: technical limits, responsibility or authority, the value
-   being in a human doing it, or too infrequent to be worth setting up).
-   Estimate net, not gross:
-   `human time remaining = current time × (1 − production-time reduction) + verification and correction + expected rework (AI error rate × redo time) + newly added operational work`.
-   Newly added operational work includes initial setup and system connection, **parallel running when
-   old workflows (paper, FAX, double entry) are not formally retired**, accuracy monitoring and updates
-   when rules or formats change, user training, and contract/privacy/role-boundary checks. Separate
-   **setup / parallel-run phase** from **steady state**, and note **who bears the added work** — in
-   small or single-person teams without dedicated IT or admin staff, the overhead falls back on the
-   same person. When verification and added work approach the production time saved, net saving is
-   near zero (the core trap of Q2, and of unretired parallel runs in Q1/Q3).
-   Summarise a whole job with three separate figures, never merged into one number: labour time,
-   lead time, and quality/risk. For lead time, the part that does not speed up (approvals, waiting for
-   replies, single-person concentration, on-call interruptions) sets the ceiling — **AI does not add
-   headcount**, so lack of a backup person remains even when drafting gets faster.
-3. **Supplement inside the quadrant.** Supplements are not separate topics outside the quadrants.
-   Attach them to the placement: a subdivision within the quadrant ("within Q2, this step has light
-   verification, that one heavy"; "within Q1/Q3, steady-state savings are high but setup and parallel
-   running are heavy"), or the same placement seen from another viewpoint ("small by time,
-   but from the responsibility viewpoint this Q4 step decides the whole job"; also: bottleneck /
-   single-person concentration, verification & maintenance cost, cost of failure, value of a human
-   doing it). Do not create new axes, stages, or categories for supplements.
-4. **State migration as a change of premises.** Write it as a condition: "If 〈background/premise〉
-   changes, this step moves from 〈quadrant〉 to 〈quadrant〉." Typical premise changes: a verifier or
-   explicit pass criteria are established / formats, definitions, or systems are unified and linked /
-   **the old workflow (paper, FAX, double entry) is formally retired** / the scope is narrowed to
-   routine cases with exceptions routed to humans / the needed data and context become accessible to
-   the AI / responsibility and approval arrangements are decided. Also state what the premise change
-   costs (including ongoing maintenance when rules change), and the risk of forcing a task closed with
-   a proxy metric (ask: what is the cheapest way to pass this verifier, and would that still serve the
-   real purpose?). Model and tool progress moves mainly the vertical boundary; the horizontal boundary
-   does not move without premise work.
-5. **Make assumptions explicit.** Do not silently invent organisational facts. Separate observed facts
-   from assumptions and unmeasured items ("unmeasured" means not yet measured — neither proven
-   effective nor proven ineffective). State the assumptions used and the unknowns that would move the
-   estimate most. The baseline for comparison is the current human performance (error and rework rates),
-   not perfection.
+## 4. 言葉づかいと言い換えルール
 
-## Presentation during a consultation
+回答文とHTML内のすべての日本語は、次のルールに合わせる。
 
-The user typically starts a consultation without knowing this framework. Do not assume they asked
-for a quadrant analysis: present the analysis as "dividing what you described this way, it looks
-like this", together with a diagram, and then continue the consultation from their corrections.
-When `template.html` accompanies this skill (built from the four pillars: quadrant map / decomposition
-with viewpoint lenses / net estimate / migration arrows), fill only its `#consultation-data` JSON
-block with the current consultation's content — the actual job's steps, shares, forms, net figures
-and migration conditions — and show that, rather than a fixed explanatory page.
-Keep copy inside the diagram plain, direct, and concise: avoid AI-style filler, meta-explanations of
-the template, or redundant UI instructions.
+### 使わない言葉と言い換え
 
-## Cautions
+| 使わない言葉 | 代わりに使う一般的な言葉 |
+|---|---|
+| 検証器 | 正解の決まり／合っているかをルールどおりに確かめる仕組み |
+| 型（処理の型・思考の型など） | これまでの知識やルール／決まったパターン |
+| 工程 | 作業／手順／やること |
+| 正味／正味の削減 | 差し引き／AIで削減できる時間の目安（AIで減らせる時間の目安） |
+| 検品・修正 | 確認と手直し／チェックと直し |
+| 手戻り | やり直し |
+| 工数 | 作業にかかる時間／作業時間 |
+| リードタイム | 終わるまでの期間・待ち時間 |
+| 品質・リスク | 仕上がりやミスの心配 |
+| ボトルネック | 詰まりやすい所／時間が止まりやすい所 |
+| 叩き台 | 下書き |
+| 並行運用 | これまでのやり方との両立（二重の作業） |
+| 代理指標／報酬ハッキング | 測りやすい数字だけで無理に決めること／チェックだけ通って本来の目的からずれること |
+| 事前学習の重み／トークン／仕様完結 | （説明に使わない） |
+| AI代替は0か1かではない | （相談者が極端な意見を出していないのに決めつけない） |
 
-- Never headline a single percentage. "30% less labour time" is easily misread as "30% fewer people".
-  Always give a range, the premises, and the three figures together. Remember: AI does not add
-  headcount or a backup person.
-- The finer the decomposition, the higher the apparent delegation rate. Say so in the answer.
-- If a placement is uncertain, put the step on the stricter side (open / incompressible) and record
-  the reason as a candidate migration condition.
-- Technical reachability ("applicable") is not actual burden reduction or adoption timing (cost,
-  regulation, organisational acceptance, and retiring old workflows differ). This framework estimates
-  technical reachability and net task-level impact under explicit premises, not adoption timing.
-- If routine steps were also how juniors learned judgment, removing them can cut off that path.
-  This cost does not appear in the time table; flag it when it applies.
+### 読みやすさの目安
+
+- 短い主語や主題のすぐあとに、間を作るだけの読点を置かない（例：「AIは、便利」→「AIは便利」）。
+- 見出しの中に読点を入れない。
+- 否定と肯定を2文に分けず、必要なら1文にまとめる。
+- 「壊れる」「潰す」「溶かす」「効く」のような比喩動詞は、何がどう変わるかをふだんの言葉で書く。
+- 計算の表現でマイナスの引き算を重ねない（例：「正味の削減＝短縮−検品−手戻り」ではなく、「AIを使って減らせる負担」と「AIを使うことで新しく増える負担」に分けて比べる）。
+- 英語の相談を受けた場合も、同じ平易な表現の原則で相手の言語に合わせる。
+
+---
+
+## 5. 整理するときの5つの視点
+
+1. **仕事全体を1つに入れず、具体的な作業に分ける。**
+   - 時間帯や部署ではなく、「できあがるもの」と「それをOKと決める人・基準」で分ける。
+   - 別々の資料や仕組みの間をつなぐ「書き写し・変換の作業」（例：外部のルールを自分の職場向けに直す、別々のファイルへ転記する）は、機械的な写し（第1）・下書き（第2）・現場に合わせた調整（第4）に分かれやすい。
+   - 調整、ちょっとした異変への気づき、引き継ぎ、相手の不安対応、担当外の引き受け、後輩への指導など「表に出にくい作業」も拾う（「担当者が1か月休んだら、一覧にない何が止まるか？」で考える）。
+
+2. **任せ方と「減らせる負担・増える負担」をセットで見る。**
+   - できる・できないの2択にせず、作業ごとの任せ方を示す：最後までAIに任せる／AIが仕上げて人が確認／下書きを任せる／調べて候補を出す／見直し役にする／事前準備を任せる／人がそのまま担う（理由も添える：技術的に難しい、責任や権限が人にある、人がやることに価値がある、頻度が低くて準備のほうが大変）。
+   - **「AIを使って減らせる負担」と「AIを使うことで新しく増える負担」を分けて比べ、差し引きで「AIで削減できる時間の目安」を示す。**
+   - 新しく増える負担には確認と手直し・やり直しだけでなく、最初の準備や設定、紙・FAX・二重入力などこれまでのやり方を止められずに両立する手間、ルール変更への更新、周りへの説明、個人情報や契約の確認も含める。
+   - 使い始めの時期と慣れたあとを分け、増える手間を誰が背負うかも確認する（1人担当やIT係がいない環境では、準備や維持の手間も本人に乗る）。
+   - 全体の見通しは1つの数字に混ぜず、「作業にかかる時間（幅と前提つき）」「終わるまでの期間・待ち時間」「仕上がりやミスの心配」の3つに分けて示す。承認待ち、相手の返事待ち、1人への集中、急な割り込みは残り、AIを使っても人数は増えない。
+
+3. **補足は四象限の中にひもづけて添える。**
+   - 同じ第2象限の中でも「確認が軽い作業」と「確認が重い作業」を比べたり、同じ配置のまま「責任」「詰まりやすい所」「確認と運用の手間」「人がやる意味」の見方を切り替えたりする。補足のために新しい軸は作らない。
+
+4. **やり方や目的を変えたときの移動を条件で示す。**
+   - 「〈目的・ルール・やり方〉をこう変えると、この作業は〈元の場所〉から〈移動先〉へ移る」の形で示す。
+   - よくある変え方：OKの基準やチェックのルールを決める／書式や言葉の定義をそろえる／紙・FAX・二重入力など古いやり方を正式にやめる／決まりきったケースだけをAI対象にして例外は人に回す／AIが必要な資料を見られる形にする／最終確認と責任の持ち方を決める。
+   - 必ず変えるための手間（ルールが変わったときの更新も含む）と気をつけたい点を添える。とくに横の壁（開いた→閉じた）はAIが賢くなっても勝手には動かず、測りやすい数字だけで無理に決めると「チェックだけは通るが本来の目的からずれる」落とし穴がある（「一番手抜きでこのチェックを通る方法は何か？ それで本当の目的はかなうか？」を確かめる）。縦の壁（圧縮不可→圧縮可能）は主にAIや道具の進歩で動く。
+
+5. **仮定と未確認をはっきり分ける。**
+   - 聞いていない職場の事情や数字を勝手に事実として書かない。「聞いたこと」「いま仮に置いた前提」「まだわかっていないこと」を分ける。
+   - 「まだ測っていない」ことと「効果がない」ことは別として扱う。比べる相手は完璧な人間ではなく、いまのやり方でのミスややり直し。
+   - 置き場所に迷う作業は無理にAIに任せやすい側へ入れず厳しい側（開いた領域・圧縮不可）に置き、「ここが変われば移せるかも」と記録する。
+   - 簡単な作業が新人の学びの場になっていた場合は、丸ごとAIに任せると育つ道が減る点も当てはまれば添える。
+
+---
+
+## 6. チャット画面での見せ方（Canvas・プレビュー優先）とHTMLの作り方
+
+ダウンロードして別画面で開かないと見られない形では相談が止まってしまうため、チャット画面や横のプレビュー上でそのまま見て操作できる表示を最優先する。
+
+### 表示方法の優先順位
+
+1. **Canvas・Artifacts・チャット内プレビューを最優先で使う**
+   - Gemini アプリ（Canvas / Task のプレビュー）、Claude（Artifacts）、ChatGPT（Canvas）など、チャット画面内や横のパネルでHTMLを直接描画できる環境では、ダウンロード用のコードファイル渡しにせず、必ず Canvas・Artifact・ライブプレビューとして描画する。
+   - Antigravity などHTMLアーティファクト表示がある環境でも、ワークスペースにダウンロード用ファイルとして置くだけにせず、プレビュー表示されるHTMLアーティファクトとして出す（整理 1回目などコンパクトな内容ならチャット内埋め込みも活用し、情報が増えて縦に長くなったらプレビューパネルで見せる）。
+2. **HTMLプレビュー機能がない環境**
+   - コードファイルだけ渡して終わらせず、チャット本文にそのまま読める表や箇条書きで整理結果を出し、保存用や希望時のみHTMLファイルを添える。
+
+### 環境に合わせたHTMLの作り方
+
+- ファイル操作で `template.html` を複製できる環境：同梱の `template.html` には見本データが入っていない（末尾の JSON が空 `{}`）。データを入れた枠だけが表示され、未入力の枠は自動で非表示になり、見出し番号（01, 02...）も自動で振り直される。元の `template.html` は書き換えず、複製した先の `<script type="application/json" id="consultation-data"> ... </script>` の JSON だけを相談内容で差し替えてプレビュー表示する。
+- Canvas や Artifacts にHTMLを直接書き出す環境（Gemini アプリ、Claude、ChatGPT など）：毎回 `template.html` 全文（未使用の枠を含む全コード）を丸写しする必要はない。その時点でわかっている枠だけを含めた軽量で自己完結した単一HTMLを直接 Canvas・Artifact に出力してすぐプレビュー表示させる。その際も、`template.html` と同じルール（見出しは「『〈相談テーマ〉』がAIで代替できるか2つの軸で考える」、78字の枠組み解説、中学生レベルの日本語、減らせる負担と増える負担を分けて並べる、タップ操作・スマホとPC両対応、出典リンク、外部CDN不使用）を守る。
+
+### 段階に応じて入れる枠を選ぶ
+
+- タイトル：`meta.topic` に相談テーマを入れると、自動で「『〈相談テーマ〉』がAIで代替できるか2つの軸で考える」になる。
+- 整理 1回目（第2段階）に入れる枠：`meta`（`topic`、`scope`、`summary`、`round`）、`assumptions`（あれば）、`showGuide: true`、`steps`（各作業の `name`・`quadrant`・`form`・`reason`。時間の割合を聞いていなければ `share` は省略）、定性的な `burden`（減らせる負担と増える負担を箇条書きで示せるときのみ）、`openQuestions`。まだ聞いていない割合や根拠のない数値、話題に出ていないレンズや移動案は入れない。
+- 整理 2回目以降（第3段階）に入れる枠：`showGuide: "compact"` にして見取り図を折りたたみ、会話で増えた情報に応じて `steps[].share`、`lensOrder`・`lensSummaries`（2つ以上の見方が見えてから）、数値つきまたは時期別（`使い始め`／`慣れたあと`）の `burden`、`summary`（3つの見通し）、`migrations`、`openQuestions` を足す。
+
+---
+
+## 7. 出典
+
+四象限の考え方は次の記事に基づきます。
+「なぜAIは超難問を解けるのに、あなたの現場では“綺麗なゴミ”を量産するのか？」
+https://kei-1010.hatenablog.com/entry/2026/11/27/133416#1-AI%E3%81%AE%E5%BE%97%E6%84%8F%E3%81%A8%E8%8B%A6%E6%89%8B%E3%82%92%E5%88%86%E3%81%91%E3%82%8B2%E3%81%A4%E3%81%AE%E8%BB%B84%E3%81%A4%E3%81%AE%E8%B1%A1%E9%99%90
