@@ -336,6 +336,16 @@ section.sec{padding:44px 0;border-bottom:1px solid var(--line)}
 .mig-more .mblock.warn{background:var(--q4-tint)}
 .mig-more .mblock.warn.v{background:var(--q3-tint)}
 .mig-more b{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:3px}
+.partial-wrap{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.partial-head h3{font-size:16px;font-weight:700;color:var(--ink)}
+.partial-head p{font-size:13.5px;color:var(--ink-2);margin-top:4px;line-height:1.75;max-width:48em}
+.partial-list{list-style:none;display:grid;gap:12px;margin-top:16px}
+@media(min-width:720px){.partial-list.multi{grid-template-columns:1fr 1fr}}
+.partial-card{background:var(--surface);border-radius:var(--r-lg);padding:16px 18px;display:grid;gap:6px}
+.partial-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.partial-name{font-size:14.5px;font-weight:700;color:var(--ink)}
+.partial-text{font-size:13.5px;color:var(--ink-2);line-height:1.7}
+.partial-core{font-size:12.5px;color:var(--muted);line-height:1.65;padding-top:6px;border-top:1px solid var(--line)}
 
 /* Open questions & cautions */
 .qs{list-style:none;border-top:1px solid var(--line)}
@@ -539,6 +549,13 @@ footer.source a{word-break:break-all}
       <div class="mig-map"><svg id="mig-svg" viewBox="0 0 400 310" role="img" aria-label="4つの場所の移動図"></svg></div>
       <ul class="mig-list" id="mig-list"></ul>
     </div>
+    <div class="partial-wrap" id="partial-wrap" hidden>
+      <div class="partial-head">
+        <h3>場所を移さず一部だけAIに手伝ってもらう工夫</h3>
+        <p>作業そのものは人が中心のままでも、下準備や相談相手として一部だけAIを使えることがあります。その部分の負担が大きいときは、別作業に分けて考えることもできます。</p>
+      </div>
+      <ul class="partial-list" id="partial-list"></ul>
+    </div>
   </section>
 
   <section class="sec" id="sec-qs" hidden aria-labelledby="h-qs">
@@ -578,13 +595,14 @@ footer.source a{word-break:break-all}
   meta          : { topic, title?, scope?, summary?, round?, date? }
   assumptions[] : ["いま仮に置いている前提"]
   showGuide     : true（初回） / "compact"（2回目以降） / false
-  steps[]       : [{ id, name, quadrant(1..4), share?(任意), form?, invisible?, reason, lens?:{ <id>:{level(0..2),tag?,note} } }]
+  steps[]       : [{ id, name, quadrant(1..4), share?(任意), form?, invisible?, reason, aiHelp?(一部AIに手伝ってもらえること・任意), lens?:{ <id>:{level(0..2),tag?,note} } }]
   lensOrder[]   : ["time","responsibility","bottleneck","checkCost","humanValue"]（2個以上で表示）
   lensSummaries : { <id>: "見方のまとめ" }
   leadTime      : { unit, workLabel, waitLabel, now:{work,wait}, after:{work,wait}, note? }
   burden        : { phases?:[{ id, label, desc?, items:[...] }], items?:[{ quadrant?, label, steps?, outlook?, tone?("pos"|"neutral"|"neg"), saved?, added?:{check?,redo?,setup?}, savedItems?:[], addedItems?:[], note? }], footnote? }
   summary       : { time?:{value,note?}, wait?:{value,note?}, quality?:{value,note?} }
   migrations[]  : [{ id?, stepId?, stepName?, from(1..4), to(1..4), wall("horizontal"|"vertical"), condition, cost?, caution? }]
+  partialHelps  : [{ quadrant?, stepId?, stepName?, help, humanCore? }]（省略時は steps[].aiHelp を自動で補足表示）
   openQuestions : [{ question, impact? }]
   showCautions  : true（既定） / false
 -->
@@ -792,6 +810,7 @@ footer.source a{word-break:break-all}
         st.form ? el("span", null, "おすすめの任せ方 ", el("b", {text:st.form})) : null
       ) : null,
       st.reason ? el("div", {class:"d-sec"}, el("h4", {text:"この場所に置いた理由"}), el("p", {text:st.reason})) : null,
+      st.aiHelp ? el("div", {class:"d-sec"}, el("h4", {text:"一部AIに手伝ってもらえること"}), el("p", {text:st.aiHelp})) : null,
       (info && info.note) ? el("div", {class:"d-sec"}, el("h4", {text:LENS_DEF[stepState.lens].head + "で見ると"}), el("p", {text:info.note})) : null
     ]);
   }
@@ -1000,16 +1019,44 @@ footer.source a{word-break:break-all}
     });
     drawMigSvg(list);
   }
-  if (hasMigs){
+  var explicitPartials = Array.isArray(DATA.partialHelps) && DATA.partialHelps.length ? DATA.partialHelps : null;
+  var partialItems = explicitPartials || (hasMigs ? steps.filter(function(s){ return !!s.aiHelp; }).map(function(s){
+    return { quadrant: s.quadrant, stepId: s.id, stepName: s.name, help: s.aiHelp };
+  }) : []);
+  if (hasMigs || explicitPartials){
     document.getElementById("sec-mig").hidden = false;
-    var hList = migsFor("horizontal"), vList = migsFor("vertical");
-    migState.wall = hList.length ? "horizontal" : "vertical";
-    var initL = migsFor(migState.wall); migState.open = initL.length ? (initL[0].id || "m0") : null;
-    if (hList.length && vList.length){
-      var wctl = document.getElementById("wall-ctl"); wctl.hidden = false;
-      wctl.querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ migState.wall = b.dataset.wall; var l = migsFor(migState.wall); migState.open = l.length ? (l[0].id || "m0") : null; updateMig(); }); });
+    if (hasMigs){
+      var hList = migsFor("horizontal"), vList = migsFor("vertical");
+      migState.wall = hList.length ? "horizontal" : "vertical";
+      var initL = migsFor(migState.wall); migState.open = initL.length ? (initL[0].id || "m0") : null;
+      if (hList.length && vList.length){
+        var wctl = document.getElementById("wall-ctl"); wctl.hidden = false;
+        wctl.querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ migState.wall = b.dataset.wall; var l = migsFor(migState.wall); migState.open = l.length ? (l[0].id || "m0") : null; updateMig(); }); });
+      }
+      updateMig();
+    } else {
+      document.getElementById("wall-note").hidden = true;
+      document.querySelector(".mig-layout").hidden = true;
     }
-    updateMig();
+    if (partialItems.length){
+      var pw = document.getElementById("partial-wrap"), pl = document.getElementById("partial-list");
+      pw.hidden = false;
+      if (!hasMigs){ pw.style.marginTop = "0"; pw.style.paddingTop = "0"; pw.style.borderTop = "0"; }
+      if (partialItems.length >= 2) pl.classList.add("multi");
+      partialItems.forEach(function(p){
+        var st = p.stepId ? stepById[p.stepId] : null;
+        var q = Number(p.quadrant || (st && st.quadrant)) || 0;
+        var name = p.stepName || (st && st.name) || "";
+        pl.append(el("li", {class:"partial-card"},
+          el("div", {class:"partial-top"},
+            q ? el("span", {class:"qbadge q" + q, text:QUAD[q].label}) : null,
+            name ? el("span", {class:"partial-name", text:name}) : null
+          ),
+          p.help ? el("p", {class:"partial-text", text:p.help}) : null,
+          p.humanCore ? el("p", {class:"partial-core", text:"人が中心として担う部分：" + p.humanCore}) : null
+        ));
+      });
+    }
   }
 
   /* Questions & Cautions */
