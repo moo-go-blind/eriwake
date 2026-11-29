@@ -40,9 +40,9 @@ button{font:inherit;color:inherit}
 .dots{list-style:none;font-size:13px;color:var(--ink2);line-height:1.7;gap:4px}
 .dots li{position:relative;padding-left:14px}.dots li::before{content:"";position:absolute;left:2px;top:.72em;width:4px;height:4px;border-radius:50%;background:var(--ln2)}
 .lgr{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mut)}.lgr span{display:inline-flex;align-items:center;gap:6px}.lgr i{width:8px;height:8px;border-radius:50%;flex:none}
-.top-in{justify-content:space-between;gap:8px 16px;padding:10px 0;font-size:12.5px;color:var(--mut)}
-.brand{gap:14px}.logo{display:block;width:152px;height:auto;flex:none;background:#fff}
-.tsep{padding-left:14px;border-left:1px solid var(--ln);font-size:13px;font-weight:600;color:var(--ink)}
+.topbar{padding:6px 0}.top-in{justify-content:space-between;gap:6px 14px;font-size:12.5px;color:var(--mut)}
+.brand{gap:12px}.logo{display:block;width:104px;height:auto;flex:none;background:#fff}
+.tsep{padding-left:12px;border-left:1px solid var(--ln);font-size:12.5px;font-weight:600;color:var(--ink)}
 .empty{margin:72px auto;max-width:520px;border:1px solid var(--ln);padding:36px 32px}.empty h1{font-size:20px;margin-bottom:10px}.empty p{font-size:14px;color:var(--ink2)}
 .hero{padding:44px 0 40px}.hgrid{gap:32px}
 .ptitle{font-size:clamp(24px,3.6vw,34px);letter-spacing:-.03em}
@@ -122,7 +122,7 @@ main>section{padding:44px 0}.sh{margin-bottom:24px;max-width:48em}.sh h2{font-si
 .qs li{padding:16px 0;gap:4px}.qq{font-size:15px;font-weight:600}.qi span{color:var(--mut);margin-right:6px}
 footer.src{padding:32px 0 56px;font-size:12.5px;color:var(--mut)}footer.src a{word-break:break-all}
 @media(max-width:559px){
-.logo{width:128px}.tsep{padding-left:0;border-left:0}.brand{gap:4px 12px}
+.logo{width:92px}.tsep{padding-left:0;border-left:0}.brand{gap:4px 10px}
 .tabs{display:grid;width:100%}.tabs.g2{grid-template-columns:1fr 1fr}.tabs.sm{grid-template-columns:1fr}
 .cell{padding:9px;gap:8px}.step{flex-direction:column;gap:4px;padding:8px 9px}.dot,.pct{margin-top:0}.pct{height:20px;min-width:0}
 }
@@ -149,7 +149,7 @@ footer.src{padding:32px 0 56px;font-size:12.5px;color:var(--mut)}footer.src a{wo
 <div class="topbar" id="topbar" hidden>
 <div class="wrap top-in fxw">
 <div class="brand fxw">
-<svg class="logo" viewBox="16 4 248 110" role="img" aria-label="eriwake（えりわけ）"><path d="M140 8V26M140 92V110M18 59H48M232 59H262" stroke="#C9CED6" stroke-width="1.2"/><circle cx="28" cy="17" r="3.8" fill="var(--q1)"/><circle cx="252" cy="17" r="3.8" fill="var(--q2)"/><circle cx="28" cy="101" r="3.8" fill="var(--q3)"/><circle cx="252" cy="101" r="3.8" fill="var(--q4)"/><text x="140" y="64" text-anchor="middle" font-size="37" font-weight="700" letter-spacing="-.6"><tspan fill="var(--q1)">e</tspan><tspan fill="var(--q2)">ri</tspan><tspan fill="var(--q3)">wa</tspan><tspan fill="var(--q4)">ke</tspan></text><text x="140" y="83" text-anchor="middle" font-size="11" fill="#5B6470">え&#x2002;り&#x2002;わ&#x2002;け</text></svg>
+<svg class="logo" viewBox="8 2 244 82" role="img" aria-label="eriwake（えりわけ）"><path d="M130 4V14M130 72V82M12 43H44M216 43H248" stroke="#C9CED6" stroke-width="1.5"/><circle cx="20" cy="10" r="4.2" fill="var(--q1)"/><circle cx="240" cy="10" r="4.2" fill="var(--q2)"/><circle cx="20" cy="76" r="4.2" fill="var(--q3)"/><circle cx="240" cy="76" r="4.2" fill="var(--q4)"/><text x="130" y="47" text-anchor="middle" font-size="38" font-weight="700" letter-spacing="-.6"><tspan fill="var(--q1)">e</tspan><tspan fill="var(--q2)">ri</tspan><tspan fill="var(--q3)">wa</tspan><tspan fill="var(--q4)">ke</tspan></text><text x="130" y="66" text-anchor="middle" font-size="14.5" fill="#5B6470">え&#x2002;り&#x2002;わ&#x2002;け</text></svg>
 <span class="tsep" id="top-brand" hidden></span>
 </div>
 <span id="top-meta"></span>

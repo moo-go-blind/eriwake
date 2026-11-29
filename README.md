@@ -89,3 +89,8 @@ flowchart TD
 
 この「2つの質問・4つの場所」の考え方はブログ記事「なぜAIは超難問を解けるのに、あなたの現場では“綺麗なゴミ”を量産するのか？」をもとにしています。
 https://kei-1010.hatenablog.com/entry/2026/11/27/133416#1-AI%E3%81%AE%E5%BE%97%E6%84%8F%E3%81%A8%E8%8B%A6%E6%89%8B%E3%82%92%E5%88%86%E3%81%91%E3%82%8B2%E3%81%A4%E3%81%AE%E8%BB%B84%E3%81%A4%E3%81%AE%E8%B1%A1%E9%99%90
+
+## ライセンス・作者
+
+- ライセンス：[MIT License](LICENSE)（Copyright (c) 2026 OG-san）
+- 作者：OG-san（[X: @ogsancn](https://x.com/ogsancn)）
