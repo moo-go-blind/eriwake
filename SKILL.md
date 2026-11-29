@@ -1,5 +1,5 @@
 ---
-name: ai_quadrant_work
+name: eriwake
 description: |
   Estimate how far a job or task can be delegated to AI, using only the four quadrants from the source article
   (closed vs. open domain × compressible vs. incompressible). Break a job into steps, place each step in a quadrant,
