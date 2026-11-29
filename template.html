@@ -3,1240 +3,585 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>四象限で見る仕事のAI代替</title>
+<title>相談内容がAIで代替できるか2つの軸で考える</title>
 <!--
-  ===================================================================
-  相談用HTMLテンプレート（template.html）── AI向け差し替えガイド
-  ===================================================================
-  ・相談ごとに差し替えるのは、ページ末尾の
-      <script type="application/json" id="consultation-data"> … </script>
-    の JSON のみ。HTML / CSS / JS 本体は変更せずに使える。
-  ・固定部分（主張、柱1の四象限マップ、注意点3点、5ステップ、出典）は
-    HTML 側に記述済み。
-  ・同梱データは感染管理担当看護師（ICN）の業務を例にしたサンプル
-    （meta.sample = true）。実相談では meta.sample を false にする。
-  ===================================================================
+  えりわけ（eriwake）相談用HTMLテンプレート
+  ・ページ末尾の <script type="application/json" id="consultation-data"> の JSON だけを
+    その回の相談内容で書き換えて使う。初期状態は空（{}）で、見本データは入っていない。
+  ・データを入れた枠だけが表示され、未入力の枠は自動で非表示になる。見出し番号も自動で振り直す。
+  ・まだ聞いていない割合（share）や数値（saved / added）は無理に入れず省略できる。
 -->
 <style>
 :root{
-  --paper:#FBFAF7;
-  --surface:#FFFFFF;
-  --paper-alt:#F3F0E9;
-  --ink:#1A2332;
-  --ink-2:#3D4756;
-  --muted:#6B665C;
-  --line:#E2DDD2;
-  --line-2:#CBC3B4;
-  --navy:#1B2F4A;
-  --focus:#2457A6;
-
-  --q1:#1F5C4D; --q1-bg:#EAF2EE; --q1-bd:#C5DBD1;
-  --q2:#94601B; --q2-bg:#F8F0E2; --q2-bd:#E3CFAF;
-  --q3:#364B8A; --q3-bg:#ECEFF8; --q3-bd:#C8D0E8;
-  --q4:#963B32; --q4-bg:#F8EAE8; --q4-bd:#E4C4BF;
-
-  --bar-net:#1F5C4D;
-  --bar-insp:#C78A2E;
-  --bar-rew:#B55046;
-  --bar-ovh:#667085;
-  --bar-rest:#E7E3DA;
-
-  --r:5px;
-  --font-sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","YuGothic","Meiryo",system-ui,-apple-system,sans-serif;
-  --font-serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;
+  --bg:#FAF9F5;--surface:#FFFFFF;--subtle:#F2EFE8;
+  --ink:#1E293B;--ink-2:#475569;--muted:#64748B;
+  --line:#E2DDD3;--line-2:#C9C1B3;--navy:#1B314B;--focus:#2563EB;
+  --q1:#1D6351;--q1-bg:#EBF4F0;--q1-bd:#C2DDD2;
+  --q2:#9A6216;--q2-bg:#FBF3E4;--q2-bd:#E8D3AD;
+  --q3:#364F94;--q3-bg:#EDF1FA;--q3-bd:#C8D3EC;
+  --q4:#9E3D34;--q4-bg:#FAECEA;--q4-bd:#E7C6C2;
+  --bar-save:#22705A;--bar-check:#D1902E;--bar-redo:#C2544A;--bar-setup:#6B7280;--bar-track:#ECE8DF;
+  --r:8px;--r-sm:5px;
+  --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","YuGothic","Meiryo",system-ui,-apple-system,sans-serif;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;overflow-x:hidden}
-body{
-  background:var(--paper);
-  color:var(--ink);
-  font-family:var(--font-sans);
-  font-size:15.5px;
-  line-height:1.8;
-  -webkit-font-smoothing:antialiased;
-  overflow-x:hidden;
-  overflow-wrap:break-word;
-}
-h1,h2,h3,h4{text-wrap:balance;line-height:1.38}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+h1,h2,h3,h4{line-height:1.4;text-wrap:balance}
 p,li,dd{text-wrap:pretty}
 a{color:var(--q1);text-underline-offset:3px}
 button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 .num{font-variant-numeric:tabular-nums}
-
-.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+.wrap{max-width:940px;margin:0 auto;padding:0 16px}
 @media(min-width:720px){.wrap{padding:0 28px}}
 
-/* ---------- topbar ---------- */
-.topbar{border-bottom:1px solid var(--line);background:var(--paper)}
-.topbar-in{
-  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
-  gap:6px 16px;padding:10px 0;font-size:12.5px;color:var(--muted);
-}
-.topbar-left{display:flex;align-items:center;gap:8px;min-width:0}
-.topbar-job{color:var(--ink);font-weight:600}
-.sample-pill{
-  font-size:11px;letter-spacing:.06em;color:var(--q2);
-  background:var(--q2-bg);border:1px solid var(--q2-bd);
-  padding:1px 7px;border-radius:3px;white-space:nowrap;
-}
+.topbar{border-bottom:1px solid var(--line);background:var(--surface)}
+.topbar-in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 14px;padding:10px 0;font-size:12.5px;color:var(--muted)}
+.brand{font-weight:700;color:var(--navy);letter-spacing:.03em}
 
-/* ---------- hero ---------- */
-.hero{padding:36px 0 32px;border-bottom:1px solid var(--line)}
-.hero-grid{display:grid;gap:24px}
-@media(min-width:860px){
-  .hero{padding:44px 0 36px}
-  .hero-grid{grid-template-columns:1.25fr .95fr;gap:36px;align-items:start}
-}
-h1.claim{
-  font-family:var(--font-serif);
-  font-size:clamp(26px,4.2vw,38px);
-  font-weight:700;
-  color:var(--navy);
-  letter-spacing:.01em;
-}
-.claim-sub{
-  font-family:var(--font-serif);
-  font-size:clamp(15.5px,2.2vw,18.5px);
-  color:var(--ink-2);
-  margin-top:8px;
-}
+.empty-state{margin:48px auto;max-width:560px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:28px 24px}
+.empty-state h1{font-family:var(--serif);font-size:21px;color:var(--navy);margin-bottom:10px}
+.empty-state p{font-size:14px;color:var(--ink-2)}
 
-.mix-block{margin-top:24px}
-.mix-label{font-size:13.5px;color:var(--ink-2);margin-bottom:8px}
-.mix-label b{color:var(--ink)}
-.mixbar{
-  display:flex;height:36px;border-radius:var(--r);overflow:hidden;
-  border:1px solid var(--line-2);background:var(--paper-alt);
-}
-.mixbar .seg{
-  display:flex;align-items:center;justify-content:center;
-  color:#fff;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;
-  white-space:nowrap;overflow:hidden;
-}
-.mixbar .seg + .seg{border-left:1.5px solid rgba(255,255,255,.75)}
-.mix-legend{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px 14px;margin-top:12px;font-size:12.5px;
-}
+.hero{padding:28px 0 26px;border-bottom:1px solid var(--line)}
+@media(min-width:760px){.hero{padding:38px 0 32px}}
+.hero-grid{display:grid;gap:20px}
+@media(min-width:840px){.hero-grid.has-case{grid-template-columns:1.2fr .95fr;gap:32px;align-items:start}}
+h1.page-title{font-family:var(--serif);font-size:clamp(22px,3.6vw,32px);font-weight:700;color:var(--navy)}
+.framework-intro{margin-top:12px;font-size:14.5px;color:var(--ink-2);background:var(--subtle);border-left:3px solid var(--navy);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:10px 14px}
+
+.mix-block{margin-top:20px}
+.mix-label{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:7px}
+.mixbar{display:flex;height:32px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line-2);background:var(--subtle)}
+.mixbar .seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.mixbar .seg+.seg{border-left:1.5px solid rgba(255,255,255,.75)}
+.mix-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:10px;font-size:12px}
 @media(min-width:560px){.mix-legend{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.mix-legend .ml-item{display:flex;gap:7px;align-items:flex-start;line-height:1.45}
+.mix-legend .ml{display:flex;gap:6px;align-items:flex-start;line-height:1.4}
 .mix-legend i{flex:none;width:10px;height:10px;border-radius:2px;margin-top:4px}
-.mix-legend b{display:block;font-variant-numeric:tabular-nums;color:var(--ink)}
-.mix-legend small{display:block;color:var(--muted);font-size:11.5px}
-.mix-note{font-size:12px;color:var(--muted);margin-top:8px}
+.mix-legend b{display:block;color:var(--ink);font-variant-numeric:tabular-nums}
+.mix-legend small{display:block;color:var(--muted);font-size:12px}
+.mix-note{font-size:12px;color:var(--muted);margin-top:7px}
 
-.case-box{
-  background:var(--surface);border:1px solid var(--line);
-  border-left:3px solid var(--navy);border-radius:var(--r);
-  padding:18px 20px;
-}
-.case-title{font-family:var(--font-serif);font-size:19px;font-weight:700;color:var(--navy)}
+.case-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.case-kicker{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.case-topic{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--navy);margin-top:2px}
 .case-scope{font-size:13px;color:var(--muted);margin-top:3px}
-.case-req{
-  margin-top:12px;padding:10px 12px;background:var(--paper-alt);
-  border-radius:3px;font-size:14px;color:var(--ink-2);line-height:1.7;
-}
-.case-sub{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:14px 0 6px}
-.case-list{list-style:none;font-size:13.5px;color:var(--ink-2);line-height:1.65}
+.case-summary{margin-top:10px;padding:10px 12px;background:var(--subtle);border-radius:var(--r-sm);font-size:13.5px;color:var(--ink-2);line-height:1.7}
+.case-sub{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 4px}
+.case-list{list-style:none;font-size:13px;color:var(--ink-2);line-height:1.65}
 .case-list li{position:relative;padding-left:14px;margin:3px 0}
-.case-list li::before{
-  content:"・";position:absolute;left:0;color:var(--muted);
-}
-.case-sample-note{
-  margin-top:12px;padding-top:10px;border-top:1px solid var(--line);
-  font-size:12px;color:var(--muted);line-height:1.6;
-}
+.case-list li::before{content:"・";position:absolute;left:0;color:var(--muted)}
 
-/* ---------- sections ---------- */
-section.sec{padding:44px 0 36px;border-bottom:1px solid var(--line)}
-.sec-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:22px}
-.sec-no{
-  font-family:Georgia,serif;font-size:13px;font-weight:700;
-  color:var(--navy);border:1px solid var(--navy);
-  min-width:32px;height:32px;border-radius:50%;
-  display:grid;place-items:center;flex:none;margin-top:2px;
-}
-.sec-head h2{
-  font-family:var(--font-serif);
-  font-size:clamp(20px,3vw,25px);
-  font-weight:700;color:var(--navy);
-}
-.sec-lead{font-size:14px;color:var(--ink-2);margin-top:4px;max-width:46em}
+section.sec{padding:34px 0 30px;border-bottom:1px solid var(--line)}
+@media(min-width:760px){section.sec{padding:40px 0 34px}}
+.sec-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:18px}
+.sec-no{font-family:Georgia,serif;font-size:13px;font-weight:700;color:var(--navy);border:1.5px solid var(--navy);min-width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:2px}
+.sec-head h2{font-family:var(--serif);font-size:clamp(19px,2.8vw,24px);font-weight:700;color:var(--navy)}
+.sec-lead{font-size:13.5px;color:var(--ink-2);margin-top:4px;max-width:48em}
 
-/* ---------- pillar 1: quadrant map ---------- */
-.axes-strip{display:grid;gap:12px;margin-bottom:18px}
-@media(min-width:720px){.axes-strip{grid-template-columns:1fr 1fr}}
-.axis-box{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:14px 16px;
-}
-.axis-kicker{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em}
-.axis-q{font-size:15px;font-weight:700;color:var(--ink);margin:4px 0 8px;line-height:1.55}
-.axis-defs{display:grid;gap:4px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.guide-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r);padding:12px 16px;cursor:pointer;text-align:left;min-height:44px}
+.guide-toggle:hover{border-color:var(--navy)}
+.guide-toggle .gt-title{font-weight:700;color:var(--navy);font-size:14.5px}
+.guide-toggle .gt-action{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.guide-body{margin-top:16px}
+
+.axes-grid{display:grid;gap:12px;margin-bottom:16px}
+@media(min-width:720px){.axes-grid{grid-template-columns:1fr 1fr}}
+.axis-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.axis-kicker{font-size:12px;font-weight:700;color:var(--muted)}
+.axis-q{font-size:15px;font-weight:700;color:var(--navy);margin:4px 0 8px}
+.axis-defs{display:grid;gap:6px;font-size:13.5px;color:var(--ink-2);line-height:1.65}
 .axis-defs b{color:var(--ink)}
 
 .qmatrix{display:grid;gap:12px}
 .qmatrix .ax-top,.qmatrix .ax-side{display:none}
 @media(min-width:760px){
   .qmatrix{grid-template-columns:28px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:10px}
-  .qmatrix .ax-top{
-    display:block;text-align:center;font-size:13px;font-weight:700;color:var(--navy);
-    padding-bottom:2px;
-  }
+  .qmatrix .ax-top{display:block;text-align:center;font-size:13px;font-weight:700;color:var(--navy)}
   .qmatrix .ax-top span{font-weight:400;color:var(--muted);margin-left:6px;font-size:12px}
   .qmatrix .ax-side{display:flex;align-items:center;justify-content:center}
-  .qmatrix .ax-side span{
-    display:block;text-align:center;font-size:12.5px;font-weight:700;
-    color:var(--navy);line-height:1.35;
-  }
-  .qmatrix .ax-top.c{grid-column:2;grid-row:1}
-  .qmatrix .ax-top.o{grid-column:3;grid-row:1}
-  .qmatrix .ax-side.c{grid-column:1;grid-row:2}
-  .qmatrix .ax-side.i{grid-column:1;grid-row:3}
-  .qmatrix .qcard.q1{grid-column:2;grid-row:2}
-  .qmatrix .qcard.q2{grid-column:3;grid-row:2}
-  .qmatrix .qcard.q3{grid-column:2;grid-row:3}
-  .qmatrix .qcard.q4{grid-column:3;grid-row:3}
+  .qmatrix .ax-side span{display:block;text-align:center;font-size:12px;font-weight:700;color:var(--navy);line-height:1.35}
+  .qmatrix .ax-top.c{grid-column:2;grid-row:1}.qmatrix .ax-top.o{grid-column:3;grid-row:1}
+  .qmatrix .ax-side.c{grid-column:1;grid-row:2}.qmatrix .ax-side.i{grid-column:1;grid-row:3}
+  .qmatrix .qcard.q1{grid-column:2;grid-row:2}.qmatrix .qcard.q2{grid-column:3;grid-row:2}
+  .qmatrix .qcard.q3{grid-column:2;grid-row:3}.qmatrix .qcard.q4{grid-column:3;grid-row:3}
 }
-.qcard{
-  background:var(--surface);border:1px solid var(--line);
-  border-top:3px solid var(--qc);border-radius:var(--r);
-  padding:16px 18px;display:flex;flex-direction:column;gap:8px;
-}
+.qcard{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--qc);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .qcard.q1{--qc:var(--q1);--qbg:var(--q1-bg);--qbd:var(--q1-bd)}
 .qcard.q2{--qc:var(--q2);--qbg:var(--q2-bg);--qbd:var(--q2-bd)}
 .qcard.q3{--qc:var(--q3);--qbg:var(--q3-bg);--qbd:var(--q3-bd)}
 .qcard.q4{--qc:var(--q4);--qbg:var(--q4-bg);--qbd:var(--q4-bd)}
-.qcard-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.qno{font-size:12px;font-weight:700;color:var(--qc);letter-spacing:.06em}
-.qax{font-size:12px;color:var(--muted)}
-.qtitle{font-family:var(--font-serif);font-size:18px;font-weight:700;color:var(--ink)}
+.qcard-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.qno{font-size:12px;font-weight:700;color:var(--qc)}.qax{font-size:12px;color:var(--muted)}
+.qtitle{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink)}
 .qdef{font-size:13.5px;color:var(--ink-2);line-height:1.7}
-.qmeta{font-size:13px;color:var(--ink-2);line-height:1.65;padding-top:6px;border-top:1px solid var(--line)}
-.qmeta dt{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:6px}
-.qmeta dt:first-child{margin-top:0}
-.qmeta dd{margin-top:2px}
-.qforms{list-style:none;display:grid;gap:4px;margin-top:3px}
-.qforms li{
-  background:var(--qbg);border:1px solid var(--qbd);
-  border-radius:3px;padding:4px 8px;font-size:12.5px;line-height:1.55;
-}
+.qmeta{font-size:12.5px;color:var(--ink-2);line-height:1.6;padding-top:8px;border-top:1px solid var(--line)}
+.qmeta dt{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}.qmeta dt:first-child{margin-top:0}.qmeta dd{margin-top:2px}
+.qforms{list-style:none;display:grid;gap:4px;margin-top:4px}
+.qforms li{background:var(--qbg);border:1px solid var(--qbd);border-radius:var(--r-sm);padding:4px 8px;font-size:12.5px;line-height:1.5}
 .qforms b{color:var(--qc)}
 
-/* ---------- tabs / segmented controls ---------- */
-.tabs{
-  display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;
-}
-.tabs button{
-  background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r);
-  padding:7px 14px;font-size:13.5px;font-weight:600;color:var(--ink-2);
-  cursor:pointer;min-height:38px;transition:background .15s,border-color .15s,color .15s;
-}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:8px 14px;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer;min-height:40px;transition:background .15s,border-color .15s,color .15s}
 .tabs button:hover{border-color:var(--navy);color:var(--ink)}
-.tabs button[aria-pressed="true"]{
-  background:var(--navy);border-color:var(--navy);color:#fff;
-}
-@media(max-width:560px){
-  .tabs.grid-2{display:grid;grid-template-columns:1fr 1fr}
-  .tabs.stack-sm{display:grid;grid-template-columns:1fr}
-}
+.tabs button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+@media(max-width:560px){.tabs.grid-2{display:grid;grid-template-columns:1fr 1fr}.tabs.stack-sm{display:grid;grid-template-columns:1fr}}
 
-/* ---------- pillar 2: decomposition & lenses ---------- */
-.lens-summary{
-  background:var(--surface);border:1px solid var(--line);
-  border-left:3px solid var(--navy);border-radius:var(--r);
-  padding:14px 16px;margin-bottom:16px;
-}
-.lens-summary .ls-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-.lens-summary h3{font-size:15px;font-weight:700;color:var(--navy)}
-.lens-summary .ls-desc{font-size:12.5px;color:var(--muted)}
-.lens-summary .ls-body{font-size:14px;color:var(--ink-2);margin-top:4px;line-height:1.75}
+.lens-panel{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--navy);border-radius:var(--r-sm);padding:13px 15px;margin-bottom:14px}
+.lens-panel .lp-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.lens-panel h3{font-size:14.5px;font-weight:700;color:var(--navy)}
+.lens-panel .lp-desc{font-size:12.5px;color:var(--muted)}
+.lens-panel .lp-body{font-size:13.5px;color:var(--ink-2);margin-top:4px;line-height:1.7}
 
 .lead-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:7px}
-.lead-row{display:grid;grid-template-columns:5.2em 1fr auto;gap:8px;align-items:center;font-size:12.5px}
+.lead-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.lead-legend span{display:inline-flex;align-items:center;gap:5px}
+.lead-legend i{display:inline-block;width:11px;height:11px;border-radius:2px}
+.lead-row{display:grid;grid-template-columns:4.8em 1fr auto;gap:8px;align-items:center;font-size:12.5px}
 .lead-row .tot{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lead-bar{display:flex;height:22px;border-radius:3px;overflow:hidden;background:var(--paper-alt);border:1px solid var(--line)}
-.lead-bar .w{
-  background:var(--q1);color:#fff;font-size:11.5px;font-weight:600;
-  display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden;
-}
-.lead-bar .t{
-  background:var(--q4-bg);color:var(--q4);border-left:1px solid var(--q4-bd);
-  font-size:11.5px;font-weight:700;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden;
-}
-.lead-cap{font-size:12px;color:var(--muted);line-height:1.6}
+.lead-bar{display:flex;height:24px;border-radius:4px;overflow:hidden;background:var(--subtle);border:1px solid var(--line)}
+.lead-bar .w{background:var(--q1);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;white-space:nowrap;overflow:hidden}
+.lead-bar .t{background:var(--q4-bg);color:var(--q4);border-left:1px solid var(--q4-bd);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;white-space:nowrap;overflow:hidden}
+.lead-cap{font-size:12px;color:var(--muted)}
 
-.p2-layout{display:grid;gap:16px}
-@media(min-width:860px){
-  .p2-layout{grid-template-columns:1.45fr 1fr;align-items:start}
-  .detail-card{position:sticky;top:18px}
-}
-
-.workmap{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:14px 12px 12px 8px;
-}
-.wm-grid{display:grid;grid-template-columns:22px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:6px}
-.wm-top{text-align:center;font-size:12px;font-weight:700;color:var(--navy)}
+.map-layout{display:grid;gap:16px}
+@media(min-width:840px){.map-layout{grid-template-columns:1.45fr 1fr;align-items:start}.detail-card{position:sticky;top:16px}}
+.workmap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 10px 12px 6px;min-width:0}
+.wm-grid{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr 1fr;gap:6px}
+.wm-top{text-align:center;font-size:12px;font-weight:700;color:var(--navy);padding-bottom:2px}
 .wm-side{display:flex;align-items:center;justify-content:center}
-.wm-side span{display:block;text-align:center;font-size:11.5px;font-weight:700;color:var(--navy);line-height:1.3}
-.cell{
-  position:relative;border-radius:4px;min-height:185px;
-  padding:28px 6px 10px;background:var(--qbg);border:1px solid var(--qbd);
-}
+.wm-side span{display:block;text-align:center;font-size:12px;font-weight:700;color:var(--navy);line-height:1.25}
+.cell{border-radius:var(--r-sm);min-height:136px;min-width:0;padding:8px;background:var(--qbg);border:1px solid var(--qbd);display:flex;flex-direction:column;gap:8px}
 .cell.q1{--qc:var(--q1);--qbg:var(--q1-bg);--qbd:var(--q1-bd)}
 .cell.q2{--qc:var(--q2);--qbg:var(--q2-bg);--qbd:var(--q2-bd)}
 .cell.q3{--qc:var(--q3);--qbg:var(--q3-bg);--qbd:var(--q3-bd)}
 .cell.q4{--qc:var(--q4);--qbg:var(--q4-bg);--qbd:var(--q4-bd)}
-.cell-head{
-  position:absolute;left:9px;right:9px;top:6px;
-  display:flex;justify-content:space-between;
-  font-size:11.5px;font-weight:700;color:var(--qc);
-}
-.cell-steps{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px 4px}
-.cell-empty{font-size:12px;color:var(--muted);padding-top:26px}
+.cell-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--qc)}
+.cell-head .ch-sub{font-weight:600;opacity:.85}
+.cell-steps{display:flex;flex-direction:column;gap:6px}
+@media(min-width:560px){.cell-steps.has-share{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px 6px}}
+.cell-empty{font-size:12px;color:var(--muted);padding:14px 4px;text-align:center}
 
-.step{
-  --qc:var(--q1);
-  border:1px solid transparent;background:transparent;cursor:pointer;
-  padding:5px 3px;width:96px;border-radius:4px;
-  display:flex;flex-direction:column;align-items:center;gap:4px;
-  transition:opacity .2s,background .15s,border-color .15s;
-}
-@media(min-width:560px){.step{width:108px}}
-.step.q2{--qc:var(--q2)} .step.q3{--qc:var(--q3)} .step.q4{--qc:var(--q4)}
-.step .dot{
-  width:var(--d);height:var(--d);border-radius:50%;
-  background:var(--qc);color:#fff;
-  display:grid;place-items:center;font-size:11px;font-weight:700;
-  font-variant-numeric:tabular-nums;
-  transition:box-shadow .18s;
-}
-.step.invisible .dot{background:#fff;color:var(--qc);border:2px dashed var(--qc)}
-.step .nm{font-size:11.5px;line-height:1.4;font-weight:600;text-align:center;color:var(--ink)}
-.step .ltag{
-  font-size:10.5px;line-height:1.25;font-weight:700;
-  color:var(--navy);background:#fff;border:1px solid var(--navy);
-  border-radius:3px;padding:1px 6px;display:none;
-}
+.step{--qc:var(--q1);background:rgba(255,255,255,.8);border:1px solid var(--qbd);border-radius:var(--r-sm);padding:6px 7px;cursor:pointer;text-align:left;min-height:40px;width:100%;display:flex;align-items:center;gap:7px;transition:opacity .18s,background .15s,border-color .15s,box-shadow .15s}
+.step.q2{--qc:var(--q2);--qbd:var(--q2-bd)}.step.q3{--qc:var(--q3);--qbd:var(--q3-bd)}.step.q4{--qc:var(--q4);--qbd:var(--q4-bd)}
+.step.invisible{border-style:dashed}
+.step .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--qc)}
+.step.invisible .dot{background:#fff;border:2px dashed var(--qc)}
+.step .pct{flex:none;min-width:30px;height:30px;border-radius:50%;background:var(--qc);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.step.invisible .pct{background:#fff;color:var(--qc);border:2px dashed var(--qc)}
+.step .st-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.step .nm{font-size:12.5px;line-height:1.35;font-weight:700;color:var(--ink)}
+.step .fm{font-size:12px;line-height:1.3;color:var(--muted)}
+.step .ltag{display:none;align-self:flex-start;margin-top:2px;font-size:12px;line-height:1.25;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--navy);border-radius:3px;padding:1px 6px}
 .step.lv2 .ltag:not(:empty){display:inline-block}
-.step.lv2 .dot{box-shadow:0 0 0 2.5px #fff, 0 0 0 4.5px var(--navy)}
-.step.lv0{opacity:.34}
-.step[aria-pressed="true"]{background:rgba(255,255,255,.92);border-color:var(--navy)}
+.step.lv2{box-shadow:0 0 0 2px var(--navy)}
+.step.lv0{opacity:.38}
+.step[aria-pressed="true"]{background:#fff;border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
 .step[aria-pressed="true"].lv0{opacity:1}
-
-.wm-legend{
-  display:flex;flex-wrap:wrap;gap:6px 14px;
-  font-size:12px;color:var(--muted);margin-top:10px;padding-left:28px;
+@media(min-width:560px){
+  .cell-steps.has-share .step{width:112px;flex-direction:column;align-items:center;text-align:center;background:transparent;border-color:transparent;padding:6px 4px;gap:5px}
+  .cell-steps.has-share .step .pct{width:var(--d);height:var(--d);min-width:34px}
+  .cell-steps.has-share .step .st-text{align-items:center}
+  .cell-steps.has-share .step .ltag{align-self:center}
+  .cell-steps.has-share .step.lv2{box-shadow:none}
+  .cell-steps.has-share .step.lv2 .pct{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--navy)}
+  .cell-steps.has-share .step[aria-pressed="true"]{background:rgba(255,255,255,.94);border-color:var(--navy);box-shadow:none}
 }
+.wm-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px;padding-left:26px}
 .wm-legend span{display:inline-flex;align-items:center;gap:5px}
 .lg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--muted)}
-.lg-dot.big{width:15px;height:15px}
-.lg-dot.dash{background:#fff;border:1.5px dashed var(--muted)}
-.lg-dot.ring{box-shadow:0 0 0 1.5px #fff, 0 0 0 3px var(--navy)}
+.lg-dot.big{width:14px;height:14px}.lg-dot.dash{background:#fff;border:1.5px dashed var(--muted)}.lg-dot.ring{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--navy)}
 
-.detail-card{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:18px 20px;
-}
+.detail-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
 .d-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
-.qbadge{
-  display:inline-block;font-size:11.5px;font-weight:700;color:#fff;
-  border-radius:3px;padding:2px 7px;line-height:1.4;
-}
-.qbadge.q1{background:var(--q1)} .qbadge.q2{background:var(--q2)}
-.qbadge.q3{background:var(--q3)} .qbadge.q4{background:var(--q4)}
-.inv-tag{
-  font-size:11.5px;font-weight:600;color:var(--ink-2);
-  border:1px dashed var(--line-2);border-radius:3px;padding:1px 7px;
-}
-.detail-card h3{font-family:var(--font-serif);font-size:18px;font-weight:700;color:var(--navy)}
-.d-meta{
-  display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);
-  margin:8px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);
-}
+.qbadge{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:4px;padding:2px 8px;line-height:1.4}
+.qbadge.q1{background:var(--q1)}.qbadge.q2{background:var(--q2)}.qbadge.q3{background:var(--q3)}.qbadge.q4{background:var(--q4)}
+.inv-tag{font-size:12px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:4px;padding:1px 7px}
+.detail-card h3{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--navy)}
+.d-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin:8px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .d-meta b{color:var(--ink)}
-.d-sec + .d-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.d-sec+.d-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .d-sec h4{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:3px}
-.d-sec p{font-size:14px;color:var(--ink-2);line-height:1.75}
+.d-sec p{font-size:14px;color:var(--ink-2);line-height:1.7}
+.map-note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.65}
 
-.cut-note{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.65}
+.burden-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.phase-desc{font-size:13.5px;color:var(--ink-2);margin-bottom:14px}
+.burden-list{display:grid;gap:16px}
+.b-card{border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;background:var(--bg)}
+.b-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 14px;margin-bottom:12px}
+.b-title{font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.b-steps{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.b-outlook{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:5px 10px;text-align:right}
+.b-outlook small{display:block;font-size:12px;color:var(--muted)}
+.b-outlook b{font-size:14.5px;color:var(--navy)}
+.b-outlook.pos{border-color:var(--q1-bd);background:var(--q1-bg)}.b-outlook.pos b{color:var(--q1)}
+.b-outlook.neg{border-color:var(--q4-bd);background:var(--q4-bg)}.b-outlook.neg b{color:var(--q4)}
 
-/* ---------- pillar 3: net estimate ---------- */
-.net-card{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:18px 20px;
-}
-.formula{
-  font-size:clamp(14.5px,2.2vw,17px);font-weight:700;color:var(--navy);
-  padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px;
-  display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;
-}
-.formula .op{color:var(--muted);font-weight:400}
-.preset-desc{font-size:13px;color:var(--ink-2);margin-bottom:16px}
+.b-bars{display:grid;gap:10px;margin-bottom:10px}
+.bar-row{display:grid;gap:4px}
+.bar-row-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:700}
+.bar-row-head .lbl-save{color:var(--q1)}.bar-row-head .lbl-add{color:var(--q4)}.bar-row-head .val{color:var(--ink);font-variant-numeric:tabular-nums}
+.track{height:20px;border-radius:4px;overflow:hidden;background:var(--bar-track);border:1px solid var(--line);display:flex}
+.track>span{height:100%}
+.track .s-save{background:var(--bar-save)}.track .s-check{background:var(--bar-check)}.track .s-redo{background:var(--bar-redo)}.track .s-setup{background:var(--bar-setup)}
+.bar-parts{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 
-.net-rows{display:grid;gap:20px}
-.net-row .nr-head{
-  display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:6px;
-}
-.nr-title{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.nr-steps{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
-.nr-val{text-align:right;white-space:nowrap}
-.nr-val small{display:block;font-size:11.5px;color:var(--muted)}
-.nr-val b{font-family:var(--font-serif);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
-.nr-val b.neg{color:var(--q4)}
-.nr-val b.pos{color:var(--q1)}
+.b-cols{display:grid;gap:10px;margin-top:8px}
+@media(min-width:640px){.b-cols{grid-template-columns:1fr 1fr}}
+.b-col{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.b-col.save{border-top:2.5px solid var(--bar-save)}.b-col.add{border-top:2.5px solid var(--bar-check)}
+.b-col h4{font-size:12.5px;font-weight:700;margin-bottom:5px}
+.b-col.save h4{color:var(--q1)}.b-col.add h4{color:var(--q2)}
+.b-col ul{list-style:none;font-size:13px;color:var(--ink-2);line-height:1.6}
+.b-col li{position:relative;padding-left:14px;margin:2px 0}.b-col li::before{content:"・";position:absolute;left:0;color:var(--muted)}
+.b-note{font-size:13px;color:var(--ink-2);margin-top:10px;line-height:1.65}
 
-.nbar{
-  position:relative;display:flex;height:24px;border-radius:3px;overflow:hidden;
-  background:var(--bar-rest);border:1px solid var(--line);
-}
-.nbar > span{height:100%}
-.nbar .net{background:var(--bar-net)}
-.nbar .insp{background:var(--bar-insp)}
-.nbar .rew{background:var(--bar-rew)}
-.nbar .ovh{background:var(--bar-ovh)}
-.nbar .cut-mark{
-  position:absolute;top:0;bottom:0;width:2px;background:var(--navy);
-  box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;
-}
-.nbar-overflow{
-  margin-top:4px;font-size:12px;color:var(--q4);font-weight:600;
-}
-.nr-calc{font-size:12.5px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
-.nr-note{font-size:13.5px;color:var(--ink-2);margin-top:3px;line-height:1.65}
-
-.net-legend{
-  display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);
-  margin-top:18px;padding-top:12px;border-top:1px solid var(--line);
-}
-.net-legend span{display:inline-flex;align-items:center;gap:6px}
+.b-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.b-legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none}
-.sw.net{background:var(--bar-net)} .sw.insp{background:var(--bar-insp)}
-.sw.rew{background:var(--bar-rew)} .sw.ovh{background:var(--bar-ovh)}
-.sw.rest{background:var(--bar-rest);border:1px solid var(--line-2)}
-.net-footnote{font-size:13px;color:var(--ink-2);margin-top:12px;line-height:1.7}
+.sw.save{background:var(--bar-save)}.sw.check{background:var(--bar-check)}.sw.redo{background:var(--bar-redo)}.sw.setup{background:var(--bar-setup)}
+.b-footnote{font-size:13px;color:var(--ink-2);margin-top:10px;line-height:1.7}
 
-.three{display:grid;gap:12px;margin-top:18px}
-@media(min-width:720px){.three{grid-template-columns:repeat(3,1fr)}}
-.fig{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:14px 16px;
-}
-.fig h3{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em}
-.fig .v{
-  font-family:var(--font-serif);font-size:17px;font-weight:700;
-  color:var(--navy);margin:4px 0 6px;line-height:1.45;
-}
+.three{display:grid;gap:12px;margin-top:16px}
+@media(min-width:720px){.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.three.c2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.fig h3{font-size:12px;font-weight:700;color:var(--muted)}
+.fig .v{font-family:var(--serif);font-size:16.5px;font-weight:700;color:var(--navy);margin:4px 0 6px}
 .fig p{font-size:13px;color:var(--ink-2);line-height:1.65}
 
-/* ---------- pillar 4: migration ---------- */
-.wall-note{
-  background:var(--surface);border:1px solid var(--line);
-  border-left:3px solid var(--q4);border-radius:var(--r);
-  padding:12px 16px;font-size:13.5px;color:var(--ink-2);line-height:1.7;
-  margin-bottom:16px;
-}
-.wall-note.v{border-left-color:var(--q3)}
-.wall-note b{color:var(--ink)}
-
-.p4-layout{display:grid;gap:16px}
-@media(min-width:860px){.p4-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
-.mig-map{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:12px;
-}
+.wall-note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--q4);border-radius:var(--r-sm);padding:12px 15px;font-size:13.5px;color:var(--ink-2);line-height:1.7;margin-bottom:14px}
+.wall-note.v{border-left-color:var(--q3)}.wall-note b{color:var(--ink)}
+.mig-layout{display:grid;gap:16px}
+@media(min-width:840px){.mig-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
+.mig-map{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .mig-map svg{display:block;width:100%;height:auto;max-width:440px;margin:0 auto}
-.mig-badge{cursor:pointer}
-.mig-badge:focus{outline:none}
-.mig-badge:focus-visible circle.ring{stroke:var(--focus);stroke-width:3}
-
+.mig-badge{cursor:pointer}.mig-badge:focus{outline:none}.mig-badge:focus-visible circle.ring{stroke:var(--focus);stroke-width:3}
 .mig-list{list-style:none;display:grid;gap:10px}
-.mig-item{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  overflow:hidden;
-}
+.mig-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .mig-item[data-open="true"]{border-color:var(--navy)}
-.mig-btn{
-  display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;
-  width:100%;text-align:left;background:transparent;border:0;
-  padding:13px 15px;cursor:pointer;
-}
-.mig-no{
-  display:grid;place-items:center;width:24px;height:24px;border-radius:50%;
-  background:var(--navy);color:#fff;font-size:12px;font-weight:700;margin-top:2px;
-}
+.mig-btn{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;width:100%;text-align:left;background:transparent;border:0;padding:12px 14px;cursor:pointer;min-height:44px}
+.mig-no{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;margin-top:2px}
 .mig-move{font-size:12px;color:var(--muted);font-weight:600}
-.mig-step{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.45;margin-top:1px}
-.mig-cond{display:block;font-size:13.5px;color:var(--ink-2);line-height:1.65;margin-top:4px}
+.mig-step{display:block;font-size:15px;font-weight:700;color:var(--ink);margin-top:1px}
+.mig-cond{display:block;font-size:13.5px;color:var(--ink-2);line-height:1.6;margin-top:4px}
 .mig-caret{font-size:12px;color:var(--muted);white-space:nowrap;padding-top:3px}
-.mig-more{
-  padding:0 15px 14px 51px;display:grid;gap:8px;
-}
-.mig-more[hidden]{display:none}
-.mig-more .mblock{
-  font-size:13px;line-height:1.7;color:var(--ink-2);
-  padding:8px 11px;border-radius:3px;background:var(--paper-alt);
-}
+.mig-more{padding:0 14px 14px 50px;display:grid;gap:8px}
+.mig-more .mblock{font-size:13px;line-height:1.65;color:var(--ink-2);padding:8px 11px;border-radius:var(--r-sm);background:var(--subtle)}
 .mig-more .mblock.warn{background:var(--q4-bg);border-left:2.5px solid var(--q4)}
 .mig-more .mblock.warn.v{background:var(--q3-bg);border-left-color:var(--q3)}
-.mig-more b{display:block;font-size:11.5px;color:var(--ink);margin-bottom:2px}
-.mig-empty{font-size:13.5px;color:var(--muted);padding:10px 2px}
+.mig-more b{display:block;font-size:12px;color:var(--ink);margin-bottom:2px}
 
-/* ---------- exit ---------- */
-.cautions{
-  list-style:none;display:grid;gap:12px;counter-reset:c;
-}
-@media(min-width:760px){.cautions{grid-template-columns:repeat(3,1fr)}}
-.cautions li{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
-  padding:15px 16px;counter-increment:c;
-}
-.cautions li::before{
-  content:"0" counter(c);font-family:Georgia,serif;font-size:12px;
-  font-weight:700;color:var(--muted);display:block;margin-bottom:4px;
-}
-.cautions h3{font-size:14.5px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.qs{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.qs li{padding:12px 16px;display:grid;gap:3px}.qs li+li{border-top:1px solid var(--line)}
+.qs .qq{font-size:14.5px;font-weight:700;color:var(--ink)}
+.qs .qi{font-size:13px;color:var(--ink-2)}.qs .qi span{color:var(--muted);font-weight:600;margin-right:6px}
+
+.cautions{list-style:none;display:grid;gap:12px;counter-reset:c}
+@media(min-width:760px){.cautions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cautions li{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;counter-increment:c}
+.cautions li::before{content:"0" counter(c);font-family:Georgia,serif;font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+.cautions h3{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:5px}
 .cautions p{font-size:13px;color:var(--ink-2);line-height:1.7}
 
-.sub-h{
-  font-family:var(--font-serif);font-size:17px;font-weight:700;
-  color:var(--navy);margin:28px 0 10px;
-}
-.qs{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
-.qs li{padding:12px 16px;display:grid;gap:3px}
-.qs li + li{border-top:1px solid var(--line)}
-.qs .qq{font-size:14.5px;font-weight:700;color:var(--ink)}
-.qs .qi{font-size:13px;color:var(--ink-2)}
-.qs .qi span{color:var(--muted);font-weight:600;margin-right:6px}
-
-.stages{
-  list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;
-}
-.stages li{
-  font-size:12.5px;color:var(--muted);background:var(--surface);
-  border:1px solid var(--line);border-radius:3px;padding:5px 10px;
-}
-.stages li.done{color:var(--ink-2);background:var(--paper-alt)}
-.stages li.now{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
-.stage-note{font-size:13px;color:var(--muted);margin-top:8px}
-
-/* ---------- footer ---------- */
-footer.source{
-  padding:28px 0 48px;font-size:13px;color:var(--muted);line-height:1.75;
-  display:grid;gap:14px;
-}
-@media(min-width:760px){footer.source{grid-template-columns:1.35fr 1fr;gap:28px}}
-footer.source h2{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:4px;letter-spacing:.06em}
+footer.source{padding:24px 0 44px;font-size:12.5px;color:var(--muted);line-height:1.7}
 footer.source a{word-break:break-all}
-footer.source code{
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
-  color:var(--ink);background:var(--paper-alt);border:1px solid var(--line);
-  border-radius:3px;padding:1px 5px;
-}
-.src-files{list-style:none;display:grid;gap:5px}
-
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 
-<div class="topbar">
+<div class="topbar" id="topbar" hidden>
   <div class="wrap topbar-in">
-    <div class="topbar-left">
-      <span class="sample-pill" id="top-sample" hidden>見本</span>
-      <span class="topbar-job" id="top-job"></span>
-    </div>
+    <span class="brand" id="top-brand">えりわけ｜相談メモ</span>
     <span id="top-meta"></span>
   </div>
 </div>
 
-<main class="wrap">
-<!-- ================= 入口：結論と対象業務 ================= -->
-<header class="hero">
-  <div class="hero-grid">
-    <div>
-      <h1 class="claim">AI代替は0か1かではない。</h1>
-      <p class="claim-sub">仕事を工程に分け、四象限の割合と正味で見る。</p>
+<main class="wrap" id="app" hidden>
+  <header class="hero">
+    <div class="hero-grid" id="hero-grid">
+      <div>
+        <h1 class="page-title" id="page-title">相談内容がAIで代替できるか2つの軸で考える</h1>
+        <p class="framework-intro" id="framework-intro">やりたいことをいくつかの作業に分け、「正解が決まっているか」と「すぐ答えが出せるか」の2つの軸で、AIに任せやすい部分と人がやる部分を整理する考え方です。</p>
+        <div class="mix-block" id="mix-block" hidden>
+          <p class="mix-label" id="mix-label">今回の作業を4つの場所に分けた時間の割合（目安）</p>
+          <div class="mixbar" id="mixbar" role="img" aria-label=""></div>
+          <div class="mix-legend" id="mix-legend"></div>
+          <p class="mix-note">※ 作業にかかる時間の目安です。必要な人数の割合ではありません。</p>
+        </div>
+      </div>
+      <aside class="case-box" id="case-box" hidden aria-labelledby="case-topic">
+        <p class="case-kicker">今回の相談内容</p>
+        <h2 class="case-topic" id="case-topic"></h2>
+        <p class="case-scope" id="case-scope" hidden></p>
+        <p class="case-summary" id="case-summary" hidden></p>
+        <div id="assumptions-wrap" hidden>
+          <p class="case-sub">いま仮に置いている前提</p>
+          <ul class="case-list" id="case-assumptions"></ul>
+        </div>
+      </aside>
+    </div>
+  </header>
 
-      <div class="mix-block">
-        <p class="mix-label"><b id="mix-job">対象業務</b>の工程を四象限に置いた時間の割合</p>
-        <div class="mixbar" id="mixbar" role="img" aria-label=""></div>
-        <div class="mix-legend" id="mix-legend"></div>
-        <p class="mix-note">※ 時間の目安。人員の割合ではない。</p>
+  <section class="sec" id="sec-guide" hidden aria-labelledby="h-guide">
+    <div class="sec-head" id="guide-head">
+      <div class="sec-no" data-sec-no></div>
+      <div>
+        <h2 id="h-guide">2つの軸と4つの場所の見取り図</h2>
+        <p class="sec-lead">作業を2つの軸だけで4つの場所に分けます。軸を増やさずに見比べることで、任せやすい部分と人がやる部分が見えやすくなります。</p>
       </div>
     </div>
-
-    <aside class="case-box" aria-labelledby="case-title">
-      <h2 class="case-title" id="case-title"></h2>
-      <p class="case-scope" id="case-scope"></p>
-      <p class="case-req" id="case-request"></p>
-      <p class="case-sub">置いた仮定</p>
-      <ul class="case-list" id="case-assumptions"></ul>
-      <p class="case-sample-note" id="sample-note" hidden></p>
-    </aside>
-  </div>
-</header>
-
-<!-- ================= 01：四象限マップ（静的・共通） ================= -->
-<section class="sec" id="p1" aria-labelledby="p1-title">
-  <div class="sec-head">
-    <div class="sec-no">01</div>
-    <div>
-      <h2 id="p1-title">四象限の見取り図</h2>
-      <p class="sec-lead">工程を2つの軸だけで4つに分ける。新しい軸や区分は足さない。</p>
-    </div>
-  </div>
-
-  <div class="axes-strip">
-    <div class="axis-box">
-      <p class="axis-kicker">横軸｜閉じた領域 ／ 開いた領域</p>
-      <p class="axis-q">機械的・客観的に合否を判定できる「検証器」があるか？</p>
-      <p class="axis-defs">
-        <span><b>検証器</b>：合否を機械的に確かめる仕組み。</span>
-        <span><b>閉じた</b>：正解の決め方があらかじめ決まっている。</span>
-        <span><b>開いた</b>：その場の事情や相手の反応で正解が決まる。</span>
-      </p>
-    </div>
-    <div class="axis-box">
-      <p class="axis-kicker">縦軸｜圧縮可能 ／ 圧縮不可</p>
-      <p class="axis-q">一発の予測で答えが出るか、実際に回してみないと確定しないか？</p>
-      <p class="axis-defs">
-        <span><b>圧縮可能</b>：型や規則が身についていて、一発で答えが出る。</span>
-        <span><b>圧縮不可</b>：計算・探索・実験を回さないと結果が決まらない。</span>
-      </p>
-    </div>
-  </div>
-
-  <div class="qmatrix">
-    <div class="ax-top c">閉じた領域<span>正解の決め方が定まっている</span></div>
-    <div class="ax-top o">開いた領域<span>事情や相手の反応で決まる</span></div>
-    <div class="ax-side c"><span aria-label="圧縮可能">圧<br>縮<br>可<br>能</span></div>
-    <div class="ax-side i"><span aria-label="圧縮不可">圧<br>縮<br>不<br>可</span></div>
-
-    <article class="qcard q1">
-      <div class="qcard-top"><span class="qno">第1象限</span><span class="qax">閉じた × 圧縮可能</span></div>
-      <h3 class="qtitle">定型</h3>
-      <p class="qdef">正解の決め方が決まっていて、型どおりに答えが出る。結果も機械的に確かめやすい。</p>
-      <dl class="qmeta">
-        <dt>例</dt>
-        <dd>届出・台帳の転記や定型集計、書式統一、定型ルールに沿う一次回答</dd>
-        <dt>よく使う任せ方</dt>
-        <dd>
-          <ul class="qforms">
-            <li><b>自律実行</b>：最後までAIが処理する</li>
-            <li><b>完成案＋承認</b>：AIが仕上げ、人が通す</li>
-            <li><b>点検役（定型）</b>：人が作り、AIが規則どおり点検する</li>
-          </ul>
-        </dd>
-      </dl>
-    </article>
-
-    <article class="qcard q2">
-      <div class="qcard-top"><span class="qno">第2象限</span><span class="qax">開いた × 圧縮可能</span></div>
-      <h3 class="qtitle">流暢だが保証なし</h3>
-      <p class="qdef">もっともらしい答えはすぐ出るが、正しさの保証がない。確認と手直しの重さで正味が決まる。</p>
-      <dl class="qmeta">
-        <dt>例</dt>
-        <dd>手順書や通知の下書き、報告書・提案書の本文、相談の一次振り分け</dd>
-        <dt>よく使う任せ方</dt>
-        <dd>
-          <ul class="qforms">
-            <li><b>叩き台</b>：AIが下書きし、人が確かめて直す</li>
-            <li><b>点検役（観点出し）</b>：人が作り、AIが抜け漏れ候補を挙げる</li>
-          </ul>
-        </dd>
-      </dl>
-    </article>
-
-    <article class="qcard q3">
-      <div class="qcard-top"><span class="qno">第3象限</span><span class="qax">閉じた × 圧縮不可</span></div>
-      <h3 class="qtitle">探索して確かめる</h3>
-      <p class="qdef">合否の確かめ方は決まっているが、実際に試したり探索したりしないと答えが絞れない。</p>
-      <dl class="qmeta">
-        <dt>例</dt>
-        <dd>サーベイランス監視候補の抽出、テストを通すコード修正、条件付きシフト・配置探索</dd>
-        <dt>よく使う任せ方</dt>
-        <dd>
-          <ul class="qforms">
-            <li><b>探索・候補出し</b>：AIが広く探して絞り込み、検証器や人が確定する</li>
-          </ul>
-        </dd>
-      </dl>
-    </article>
-
-    <article class="qcard q4">
-      <div class="qcard-top"><span class="qno">第4象限</span><span class="qax">開いた × 圧縮不可</span></div>
-      <h3 class="qtitle">人が担う比重が大きい</h3>
-      <p class="qdef">正解もその場で決まり、実際にやり取りや試行をしてみないと結果が分からない。</p>
-      <dl class="qmeta">
-        <dt>例</dt>
-        <dd>方針の現場適合化、ゾーニングや交渉の合意形成、不安の引き受け・役割の線引き</dd>
-        <dt>よく使う任せ方</dt>
-        <dd>
-          <ul class="qforms">
-            <li><b>下ごしらえ</b>：AIが材料を集めて整理し、人が判断する</li>
-            <li><b>人が担う</b>：責任・権限・現場対応・人がやる価値のため残す</li>
-          </ul>
-        </dd>
-      </dl>
-    </article>
-  </div>
-</section>
-
-<!-- ================= 02：工程の分解と視点のレンズ ================= -->
-<section class="sec" id="p2" aria-labelledby="p2-title">
-  <div class="sec-head">
-    <div class="sec-no">02</div>
-    <div>
-      <h2 id="p2-title">工程の配置と視点の切り替え</h2>
-      <p class="sec-lead">配置は変えず、視点だけを切り替えて見る。工程を選ぶと置いた理由が出る。</p>
-    </div>
-  </div>
-
-  <div class="tabs grid-2" id="lens-ctl" role="group" aria-label="視点の切り替え"></div>
-  <div class="lens-summary" id="lens-panel" aria-live="polite"></div>
-
-  <div class="p2-layout">
-    <div class="workmap">
-      <div class="wm-grid" id="workmap">
-        <span></span>
-        <div class="wm-top">閉じた領域</div>
-        <div class="wm-top">開いた領域</div>
-        <div class="wm-side"><span aria-label="圧縮可能">圧<br>縮<br>可<br>能</span></div>
-        <div class="cell q1" data-q="1"></div>
-        <div class="cell q2" data-q="2"></div>
-        <div class="wm-side"><span aria-label="圧縮不可">圧<br>縮<br>不<br>可</span></div>
-        <div class="cell q3" data-q="3"></div>
-        <div class="cell q4" data-q="4"></div>
+    <button type="button" class="guide-toggle" id="guide-toggle" aria-expanded="false" aria-controls="guide-body" hidden>
+      <span class="gt-title">2つの軸と4つの場所の見取り図（基本の考え方）</span>
+      <span class="gt-action" id="guide-toggle-label">開く</span>
+    </button>
+    <div class="guide-body" id="guide-body">
+      <div class="axes-grid">
+        <div class="axis-card">
+          <p class="axis-kicker">横の軸｜閉じた領域 ／ 開いた領域</p>
+          <p class="axis-q">正解の決まりがはっきりしているか？</p>
+          <div class="axis-defs">
+            <p><b>閉じた領域</b>：正解の決まりが最初からあり、だれが見ても「合っている・まちがっている」が同じになる作業です。</p>
+            <p><b>開いた領域</b>：正解の決まりを先には決めきれず、相手の反応やその場の状況によって「これでよいか」が変わる作業です。</p>
+          </div>
+        </div>
+        <div class="axis-card">
+          <p class="axis-kicker">縦の軸｜圧縮可能 ／ 圧縮不可</p>
+          <p class="axis-q">すぐ答えを出せるか、実際に試さないとわからないか？</p>
+          <div class="axis-defs">
+            <p><b>圧縮可能</b>：これまでの知識やルールにあてはめれば、いちいち全部を試さなくてもすぐ答えを出せる作業です。</p>
+            <p><b>圧縮不可</b>：頭の中だけでは答えが決まらず、実際に試したり、調べたり、人とやり取りしたりして初めて結果がわかる作業です。</p>
+          </div>
+        </div>
       </div>
-      <div class="wm-legend">
-        <span><i class="lg-dot"></i><i class="lg-dot big"></i>円の大きさ＝時間の割合</span>
-        <span><i class="lg-dot dash"></i>一覧に出にくい工程</span>
-        <span><i class="lg-dot ring"></i>この視点で要となる工程</span>
+      <div class="qmatrix">
+        <div class="ax-top c">閉じた領域<span>正解の決まりがはっきりしている</span></div>
+        <div class="ax-top o">開いた領域<span>相手の反応や状況で決まる</span></div>
+        <div class="ax-side c"><span aria-label="圧縮可能">圧<br>縮<br>可<br>能</span></div>
+        <div class="ax-side i"><span aria-label="圧縮不可">圧<br>縮<br>不<br>可</span></div>
+        <article class="qcard q1">
+          <div class="qcard-top"><span class="qno">第1象限</span><span class="qax">閉じた領域 × 圧縮可能</span></div>
+          <h3 class="qtitle">ルールどおりで任せやすい</h3>
+          <p class="qdef">正解の決まりがはっきりしていて、ルールどおりにすぐ答えが出ます。AIに一番任せやすい場所です。</p>
+          <dl class="qmeta">
+            <dt>たとえば</dt><dd>決まった項目を別の表に書き写す、ルールどおりに並べ替える、決まった案内を返す</dd>
+            <dt>よくある任せ方</dt>
+            <dd><ul class="qforms">
+              <li><b>最後までAIに任せる</b>：決まった処理を通して任せる</li>
+              <li><b>AIが仕上げて人が確認</b>：AIが完成案を作り、人が最後に通す</li>
+              <li><b>見直し役（ルール確認）</b>：人が作り、AIがルールどおりか確かめる</li>
+            </ul></dd>
+          </dl>
+        </article>
+        <article class="qcard q2">
+          <div class="qcard-top"><span class="qno">第2象限</span><span class="qax">開いた領域 × 圧縮可能</span></div>
+          <h3 class="qtitle">下書きは速いが確認が欠かせない</h3>
+          <p class="qdef">それらしい答えはすぐ出ますが、合っているかは相手や状況しだいです。確認と手直しの重さで楽になる度合いが変わります。</p>
+          <dl class="qmeta">
+            <dt>たとえば</dt><dd>メールやお知らせの下書き、会議メモの要約、アイデア出し</dd>
+            <dt>よくある任せ方</dt>
+            <dd><ul class="qforms">
+              <li><b>下書きを任せる</b>：AIが下書きを作り、人が確かめて直す</li>
+              <li><b>見直し役（気づき出し）</b>：人が作り、抜けや別の見方をAIに出してもらう</li>
+            </ul></dd>
+          </dl>
+        </article>
+        <article class="qcard q3">
+          <div class="qcard-top"><span class="qno">第3象限</span><span class="qax">閉じた領域 × 圧縮不可</span></div>
+          <h3 class="qtitle">試しながら探して絞る</h3>
+          <p class="qdef">正解の決まりははっきりしていますが、実際にいくつも試したり調べたりしないと答えが絞れません。候補を絞るのに向いています。</p>
+          <dl class="qmeta">
+            <dt>たとえば</dt><dd>条件に合う日程や組み合わせを探す、たくさんの記録から条件に合うものを抜き出す</dd>
+            <dt>よくある任せ方</dt>
+            <dd><ul class="qforms">
+              <li><b>調べて候補を出す</b>：AIが広く探して候補を絞り、ルールや人で最終決定する</li>
+            </ul></dd>
+          </dl>
+        </article>
+        <article class="qcard q4">
+          <div class="qcard-top"><span class="qno">第4象限</span><span class="qax">開いた領域 × 圧縮不可</span></div>
+          <h3 class="qtitle">人が中心になって進める</h3>
+          <p class="qdef">正解がその場の状況や相手しだいで変わり、実際にやってみたり話し合ったりしないと結果がわかりません。人が中心になります。</p>
+          <dl class="qmeta">
+            <dt>たとえば</dt><dd>相手と話し合って折り合いをつける、困っている人の相談に乗る、現場に合わせてやり方を調整する</dd>
+            <dt>よくある任せ方</dt>
+            <dd><ul class="qforms">
+              <li><b>事前準備を任せる</b>：AIが資料を集めて整理し、判断や対応は人が行う</li>
+              <li><b>人がそのまま担う</b>：責任がある、現場対応が必要、人がやることに意味がある</li>
+            </ul></dd>
+          </dl>
+        </article>
       </div>
     </div>
+  </section>
 
-    <div class="detail-card" id="detail" aria-live="polite"></div>
-  </div>
-  <p class="cut-note">工程の切り方：時間帯や部署ではなく「成果物と受け入れ基準」で分け、「1か月不在なら何が壊れるか」から一覧に出にくい仕事も拾っている。</p>
-</section>
-
-<!-- ================= 03：正味の見積もり ================= -->
-<section class="sec" id="p3" aria-labelledby="p3-title">
-  <div class="sec-head">
-    <div class="sec-no">03</div>
-    <div>
-      <h2 id="p3-title">正味の見積もり</h2>
-      <p class="sec-lead">作成が縮んだ分だけでなく、確認・やり直し・新しく増える運用を引いた「正味」で見る。</p>
+  <section class="sec" id="sec-steps" hidden aria-labelledby="h-steps">
+    <div class="sec-head">
+      <div class="sec-no" data-sec-no></div>
+      <div><h2 id="h-steps">今回の作業を4つの場所に当てはめると</h2><p class="sec-lead" id="steps-lead"></p></div>
     </div>
-  </div>
-
-  <div class="tabs stack-sm" id="net-presets" role="group" aria-label="時期・前提の切り替え" hidden></div>
-
-  <div class="net-card">
-    <p class="formula">
-      <span>正味の削減</span><span class="op">＝</span>
-      <span>作成の短縮</span><span class="op">−</span>
-      <span>検品・修正</span><span class="op">−</span>
-      <span>手戻り</span><span class="op">−</span>
-      <span>新しく増える運用</span>
-    </p>
-    <p class="preset-desc" id="net-desc"></p>
-    <div class="net-rows" id="net-rows"></div>
-    <div class="net-legend">
-      <span><i class="sw net"></i>正味で減る分</span>
-      <span><i class="sw insp"></i>検品・修正</span>
-      <span><i class="sw rew"></i>手戻り（誤り×直し）</span>
-      <span><i class="sw ovh"></i>新しく増える運用（並行・監視・更新・教育）</span>
-      <span><i class="sw rest"></i>残る作成時間</span>
+    <div class="tabs grid-2" id="lens-ctl" role="group" aria-label="見方の切り替え" hidden></div>
+    <div class="lens-panel" id="lens-panel" aria-live="polite" hidden></div>
+    <div class="map-layout">
+      <div class="workmap">
+        <div class="wm-grid" id="workmap">
+          <span></span><div class="wm-top">閉じた領域</div><div class="wm-top">開いた領域</div>
+          <div class="wm-side"><span aria-label="圧縮可能">圧<br>縮<br>可<br>能</span></div>
+          <div class="cell q1" data-q="1"></div><div class="cell q2" data-q="2"></div>
+          <div class="wm-side"><span aria-label="圧縮不可">圧<br>縮<br>不<br>可</span></div>
+          <div class="cell q3" data-q="3"></div><div class="cell q4" data-q="4"></div>
+        </div>
+        <div class="wm-legend" id="wm-legend" hidden></div>
+      </div>
+      <div class="detail-card" id="detail" aria-live="polite"></div>
     </div>
-    <p class="net-footnote" id="net-footnote">同じ第2象限でも検品の重さで正味は大きく変わる。専任の情報部門や事務支援がない現場では、新しく増える運用も担当本人に乗る。</p>
-  </div>
+    <p class="map-note" id="map-note"></p>
+  </section>
 
-  <div class="three" id="three"></div>
-</section>
-
-<!-- ================= 04：移行の条件 ================= -->
-<section class="sec" id="p4" aria-labelledby="p4-title">
-  <div class="sec-head">
-    <div class="sec-no">04</div>
-    <div>
-      <h2 id="p4-title">前提を変えたときの移行</h2>
-      <p class="sec-lead">横の壁と縦の壁では動き方が違う。条件だけでなく、手間と無理に閉じる危険もあわせて見る。</p>
+  <section class="sec" id="sec-burden" hidden aria-labelledby="h-burden">
+    <div class="sec-head">
+      <div class="sec-no" data-sec-no></div>
+      <div>
+        <h2 id="h-burden">AIで減らせる負担と新しく増える負担</h2>
+        <p class="sec-lead">AIを使うと短くなる作業がある一方で、確認や準備などの手間も新しく増えます。両方を分けて比べると、実際にどれくらい楽になりそうかが見えてきます。</p>
+      </div>
     </div>
-  </div>
-
-  <div class="tabs stack-sm" id="wall-ctl" role="group" aria-label="壁の切り替え">
-    <button type="button" data-wall="horizontal" aria-pressed="true">横の壁（前提整備で動かす）</button>
-    <button type="button" data-wall="vertical" aria-pressed="false">縦の壁（モデル・ツールの進歩で動く）</button>
-  </div>
-
-  <div class="wall-note" id="wall-note"></div>
-
-  <div class="p4-layout">
-    <div class="mig-map">
-      <svg id="mig-svg" viewBox="0 0 400 310" role="img" aria-label="四象限の移行図"></svg>
+    <div id="burden-wrap" hidden>
+      <div class="tabs stack-sm" id="phase-ctl" role="group" aria-label="時期の切り替え" hidden></div>
+      <div class="burden-box">
+        <p class="phase-desc" id="phase-desc" hidden></p>
+        <div class="burden-list" id="burden-list"></div>
+        <div class="b-legend" id="b-legend" hidden>
+          <span><i class="sw save"></i>AIで減らせる負担</span>
+          <span><i class="sw check"></i>増える負担：確認と手直し</span>
+          <span><i class="sw redo"></i>増える負担：やり直し</span>
+          <span><i class="sw setup"></i>増える負担：準備やこれまでのやり方との両立</span>
+        </div>
+        <p class="b-footnote" id="b-footnote" hidden></p>
+      </div>
     </div>
-    <ul class="mig-list" id="mig-list"></ul>
-  </div>
-</section>
+    <div class="three" id="three" hidden></div>
+  </section>
 
-<!-- ================= 05：注意点と未確認事項 ================= -->
-<section class="sec" id="exit" aria-labelledby="exit-title">
-  <div class="sec-head">
-    <div class="sec-no">05</div>
-    <div>
-      <h2 id="exit-title">読むときの注意と未確認事項</h2>
+  <section class="sec" id="sec-mig" hidden aria-labelledby="h-mig">
+    <div class="sec-head">
+      <div class="sec-no" data-sec-no></div>
+      <div>
+        <h2 id="h-mig">やり方や目的を変えるとどう任せやすくなるか</h2>
+        <p class="sec-lead">前提やルールを変えると、作業が別の場所へ移ってAIに任せやすくなることがあります。あわせて、変えるための手間と気をつけたい点も確認します。</p>
+      </div>
     </div>
-  </div>
+    <div class="tabs stack-sm" id="wall-ctl" role="group" aria-label="壁の切り替え" hidden>
+      <button type="button" data-wall="horizontal" aria-pressed="true">横の壁（ルールややり方を変えて動かす）</button>
+      <button type="button" data-wall="vertical" aria-pressed="false">縦の壁（AIや道具の進歩で動く）</button>
+    </div>
+    <div class="wall-note" id="wall-note"></div>
+    <div class="mig-layout">
+      <div class="mig-map"><svg id="mig-svg" viewBox="0 0 400 310" role="img" aria-label="4つの場所の移動図"></svg></div>
+      <ul class="mig-list" id="mig-list"></ul>
+    </div>
+  </section>
 
-  <ol class="cautions">
-    <li>
-      <h3>割合の数字が一人歩きしやすい</h3>
-      <p>工数減は人員減ではない。AIは人数を生まないため、工数・リードタイム・品質とリスクは分けて見る。</p>
-    </li>
-    <li>
-      <h3>分解の粒度で結果が変わる</h3>
-      <p>工程を細かく切るほど代替率は高く出る。どの粒度で切ったかを前提として残す。</p>
-    </li>
-    <li>
-      <h3>技術的にできることと、負担が減る・導入できることは別</h3>
-      <p>並行運用・精度監視・契約・規制・現場の受容は、技術の性能とは別に確かめる。未評価は無効を意味しない。</p>
-    </li>
-  </ol>
+  <section class="sec" id="sec-qs" hidden aria-labelledby="h-qs">
+    <div class="sec-head">
+      <div class="sec-no" data-sec-no></div>
+      <div><h2 id="h-qs">これから確かめたいこと</h2><p class="sec-lead">次の点がわかると、作業の置き方や時間の目安がよりはっきりします。</p></div>
+    </div>
+    <ul class="qs" id="questions"></ul>
+  </section>
 
-  <h3 class="sub-h">未確認事項（分かると見積もりが動く点）</h3>
-  <ul class="qs" id="questions"></ul>
+  <section class="sec" id="sec-cautions" hidden aria-labelledby="h-cautions">
+    <div class="sec-head"><div class="sec-no" data-sec-no></div><div><h2 id="h-cautions">読むときの注意点</h2></div></div>
+    <ol class="cautions">
+      <li><h3>作業時間が減ることと人が減らせることは別</h3><p>AIを使っても人数は増えません。作業時間、終わるまでの待ち時間、仕上がりやミスの心配は混ぜずに分けて考えます。</p></li>
+      <li><h3>作業を細かく分けるほど任せられる割合は高く見えやすい</h3><p>どこまで細かく分けたかによって見え方が変わるため、相談の中でちょうどよい分け方を一緒に探します。</p></li>
+      <li><h3>AIでできることと実際に楽になることは別</h3><p>確認の手間や準備・更新の負担、費用、ルール、周りの納得はAIの性能とは別に確かめる必要があります。</p></li>
+    </ol>
+  </section>
 
-  <h3 class="sub-h">整理の5ステップ</h3>
-  <ol class="stages" id="stages">
-    <li data-n="1">1. 分解する</li>
-    <li data-n="2">2. 象限に置く</li>
-    <li data-n="3">3. 程度と形態を決める</li>
-    <li data-n="4">4. 細分化・視点で補足</li>
-    <li data-n="5">5. 移行の条件を見る</li>
-  </ol>
-  <p class="stage-note" id="stage-note"></p>
-</section>
-
-<footer class="source">
-  <div>
-    <h2>出典・参考</h2>
-    <p>四象限の枠組み：「なぜAIは超難問を解けるのに、あなたの現場では“綺麗なゴミ”を量産するのか？」<br>
+  <footer class="source">
+    <p>出典：四象限の考え方はブログ記事「なぜAIは超難問を解けるのに、あなたの現場では“綺麗なゴミ”を量産するのか？」をもとにしています。<br>
       <a href="https://kei-1010.hatenablog.com/entry/2026/11/27/133416#1-AI%E3%81%AE%E5%BE%97%E6%84%8F%E3%81%A8%E8%8B%A6%E6%89%8B%E3%82%92%E5%88%86%E3%81%91%E3%82%8B2%E3%81%A4%E3%81%AE%E8%BB%B84%E3%81%A4%E3%81%AE%E8%B1%A1%E9%99%90" target="_blank" rel="noopener">kei-1010.hatenablog.com/entry/2026/11/27/133416</a>
     </p>
-    <p id="sample-ref" style="margin-top:6px" hidden>サンプル工程・差し引きの参考：「AI時代のパンデミック対応とICNの負担」<br>
-      <a href="https://icn-paper-compare.pages.dev/" target="_blank" rel="noopener">icn-paper-compare.pages.dev</a>
-    </p>
-  </div>
-  <div>
-    <h2>関連ファイル</h2>
-    <ul class="src-files">
-      <li><a href="SKILL.md"><code>SKILL.md</code></a> — スキル対応エージェント向け本体</li>
-      <li><a href="prompt.md"><code>prompt.md</code></a> — チャットAI貼り付け用の前提文</li>
-    </ul>
-  </div>
-</footer>
+  </footer>
 </main>
 
-<noscript><p class="wrap" style="padding:16px 0">相談データの表示にはJavaScriptが必要です。</p></noscript>
+<div class="wrap" id="empty-wrap" hidden>
+  <div class="empty-state">
+    <h1>えりわけ相談用HTMLテンプレート</h1>
+    <p>このファイルにはまだ相談内容が入っていません。相談でわかった内容だけをページ末尾の JSON データに差し込んで表示します。</p>
+  </div>
+</div>
+<noscript><p class="wrap" style="padding:20px 0">相談内容の表示には JavaScript が必要です。</p></noscript>
 
 <!--
-  ===================================================================
-  相談ごとに差し替える JSON データ（ここから下だけを書き換える）
-  ===================================================================
-  meta            : sample(true/false), title, scope, request, round, date
-  assumptions[]   : この整理で置いた仮定
-  stage           : current(1〜5), note
-  steps[]         : id, name, quadrant(1〜4), share(合計100), form,
-                    invisible(true/false), reason(平易な一言),
-                    lens: { <lensId>: { level(0〜2), tag, note } }
-  lensOrder[]     : 最大4個（time / responsibility / bottleneck / inspection / humanValue）
-  lensSummaries   : レンズごとの一言解説
-  leadTime        : unit, now:{work,wait}, after:{work,wait}, workLabel, waitLabel, note
-  net             :
-    presets[]     : 任意のプリセット配列（省略時は net.rows を静的に表示）
-                    { id, label, desc, rows:[{ label, quadrant, steps, cut, inspection, rework, overhead, note }] }
-    footnote      : 柱3下部の補足（任意）
-  summary         : labor / leadTime / quality 各 { value, note }
-  migrations[]    : id, stepId, from, to, wall("horizontal"|"vertical"), condition, cost, caution
-  openQuestions[] : { question, impact }
-  ===================================================================
+  相談データ構造（わかっている枠だけ入れる。未確認・不要な項目は省略可）
+  meta          : { topic, title?, scope?, summary?, round?, date? }
+  assumptions[] : ["いま仮に置いている前提"]
+  showGuide     : true（初回） / "compact"（2回目以降） / false
+  steps[]       : [{ id, name, quadrant(1..4), share?(任意), form?, invisible?, reason, lens?:{ <id>:{level(0..2),tag?,note} } }]
+  lensOrder[]   : ["time","responsibility","bottleneck","checkCost","humanValue"]（2個以上で表示）
+  lensSummaries : { <id>: "見方のまとめ" }
+  leadTime      : { unit, workLabel, waitLabel, now:{work,wait}, after:{work,wait}, note? }
+  burden        : { phases?:[{ id, label, desc?, items:[...] }], items?:[{ quadrant?, label, steps?, outlook?, tone?("pos"|"neutral"|"neg"), saved?, added?:{check?,redo?,setup?}, savedItems?:[], addedItems?:[], note? }], footnote? }
+  summary       : { time?:{value,note?}, wait?:{value,note?}, quality?:{value,note?} }
+  migrations[]  : [{ id?, stepId?, stepName?, from(1..4), to(1..4), wall("horizontal"|"vertical"), condition, cost?, caution? }]
+  openQuestions : [{ question, impact? }]
+  showCautions  : true（既定） / false
 -->
 <script type="application/json" id="consultation-data">
-{
-  "meta": {
-    "sample": true,
-    "title": "感染管理担当看護師（ICN）の業務",
-    "scope": "中小〜中規模病院の1名体制を想定（平時〜流行急増期の対応）",
-    "request": "届出・相談・手順書づくり・現場調整が1人に集中している。AIや連携でどこまで負担を軽くできるか見極めたい。",
-    "round": "第1稿",
-    "date": "2026-11-29"
-  },
-  "assumptions": [
-    "電子カルテはあるが専任の情報部門はなく、連携・保守は外部委託か兼務",
-    "届出や報告に紙・FAX・手入力が残っており、旧運用を終える合意はまだない",
-    "院内の感染管理は1名体制で、不在時や時間外の代替者が決まっていない"
-  ],
-  "stage": {
-    "current": 5,
-    "note": "ひととおり並べた第1稿。現場の実態と違う配置や前提があれば、そこから置き直す。"
-  },
-  "steps": [
-    {
-      "id": "report",
-      "name": "発生届・G-MISの転記と定型集計",
-      "quadrant": 1,
-      "share": 15,
-      "form": "完成案＋承認",
-      "invisible": false,
-      "reason": "入力項目と集計の規則が決まっており、元記録と照合して合否を機械的に確かめられる。",
-      "lens": {
-        "responsibility": { "level": 1, "note": "法令上の届出のため、送信前の確認責任は残る。" },
-        "bottleneck": { "level": 1, "note": "システム連携が未整備だと週次締切や流行急増期に手作業が詰まる。" },
-        "inspection": { "level": 2, "tag": "並行運用に注意", "note": "定常期は軽いが、連携エラーの手動修正や紙・FAXとの二重入力が残ると正味が削られる。" }
-      }
-    },
-    {
-      "id": "faq",
-      "name": "定型質問への一次回答（FAQ）",
-      "quadrant": 1,
-      "share": 5,
-      "form": "自律実行",
-      "invisible": false,
-      "reason": "面会案内や基本手順など、既定の基準から一発で答えが出る範囲に絞れる。",
-      "lens": {
-        "responsibility": { "level": 0, "note": "定型案内の範囲に絞れば責任は軽い。個別事情は人へ渡す。" },
-        "bottleneck": { "level": 0, "note": "割り込み件数を少し減らせる。" },
-        "inspection": { "level": 1, "note": "方針改定のたびに古い回答を更新する保守が要る。" }
-      }
-    },
-    {
-      "id": "draft",
-      "name": "周知文・手順書・教材のたたき台",
-      "quadrant": 2,
-      "share": 15,
-      "form": "叩き台",
-      "invisible": false,
-      "reason": "文章の型はあるが、自院の動線や職種構成に合うかは現場の事情で決まる。",
-      "lens": {
-        "responsibility": { "level": 1, "note": "誤った手順を配ると安全に関わるため、公開前の確認は人が持つ。" },
-        "bottleneck": { "level": 0, "note": "初稿は速くなるが、現場への落とし込みは別工程で残る。" },
-        "inspection": { "level": 2, "tag": "検品は中", "note": "正確性確認と自院向けの手直しが要るが、ゼロから書くよりは縮みやすい。" }
-      }
-    },
-    {
-      "id": "triage",
-      "name": "職員・他施設からの相談の一次振り分け",
-      "quadrant": 2,
-      "share": 10,
-      "form": "点検役（観点出し）",
-      "invisible": false,
-      "reason": "定型か個別判断かの見立ては出せるが、危ない例外の見落としは文脈を読まないと防げない。",
-      "lens": {
-        "responsibility": { "level": 1, "note": "個別判断が要る相談を定型扱いすると事故につながる。" },
-        "bottleneck": { "level": 1, "note": "相談の9割近くが担当者に集中するため、振り分け基準がないと詰まる。" },
-        "inspection": { "level": 1, "note": "誤振り分けの監査と基準の見直しが継続して要る。" }
-      }
-    },
-    {
-      "id": "cluster_doc",
-      "name": "クラスター状況の集約と報告下書き",
-      "quadrant": 2,
-      "share": 10,
-      "form": "叩き台",
-      "invisible": false,
-      "reason": "記録の要約は速いが、数値の突き合わせや保健所・管理層向けの表現は事情を知る人しか判断できない。",
-      "lens": {
-        "responsibility": { "level": 1, "note": "外部報告・説明資料の土台になるため、事実誤認は許されない。" },
-        "bottleneck": { "level": 1, "note": "支援先や病棟からの情報待ちが締切を圧迫する。" },
-        "inspection": { "level": 2, "tag": "検品が重い", "note": "症例数・経過の1件ずつの照合と書き直しで、下書きの短縮分がほぼ消えやすい。" }
-      }
-    },
-    {
-      "id": "surv",
-      "name": "サーベイランス監視候補の抽出",
-      "quadrant": 3,
-      "share": 10,
-      "form": "探索・候補出し",
-      "invisible": false,
-      "reason": "判定の定義は決まっているが、カルテや検査結果を実際に探索・照合しないと対象を絞れない。",
-      "lens": {
-        "responsibility": { "level": 1, "note": "抽出後のカルテ確認と最終判定はICN・医師が担う。" },
-        "bottleneck": { "level": 1, "note": "確認対象を大きく絞れる余地があるが、初期構築にまとまった時間が要る。" },
-        "inspection": { "level": 2, "tag": "初期構築が重い", "note": "半自動化の導入構築や施設ごとの精度検証・劣化監視の負担が大きい。" }
-      }
-    },
-    {
-      "id": "adapt",
-      "name": "国・学会方針の「現場への適合化」",
-      "quadrant": 4,
-      "share": 15,
-      "form": "下ごしらえ",
-      "invisible": false,
-      "reason": "上流の基準と自院の設備・人員の隙間を埋める「変換の仕事」。現場で試して調整しないと機能しない。",
-      "lens": {
-        "responsibility": { "level": 2, "tag": "安全の要", "note": "国や学会の文章をそのまま配っても現場は動かない。自院で守れる手順に直す責任は人に残る。" },
-        "bottleneck": { "level": 2, "tag": "改定のたび発生", "note": "方針が頻繁に改定されるたび、変換と周知を1人で回すことになる。" },
-        "inspection": { "level": 0, "note": "AIは差分抽出などの下ごしらえに留まり、中核は人の判断。" }
-      }
-    },
-    {
-      "id": "consult",
-      "name": "判断を伴う個別相談・ゾーニング合意",
-      "quadrant": 4,
-      "share": 10,
-      "form": "人が担う",
-      "invisible": false,
-      "reason": "病棟の空間・人員を見てその場で折り合いをつける仕事。体と交渉を伴い、助言責任も人に残る。",
-      "lens": {
-        "responsibility": { "level": 2, "tag": "助言と説明責任", "note": "個別症例や施設派遣でのゾーニング指導は、責任と現場の信頼で成り立つ。" },
-        "bottleneck": { "level": 2, "tag": "1名体制の天井", "note": "AIは人数を生まない。代替者がいない限り、現地対応と相談の集中は解けない。" },
-        "inspection": { "level": 0, "note": "AI出力を検品する工程ではない。" }
-      }
-    },
-    {
-      "id": "invisible_care",
-      "name": "不安の引き受け・役割外業務の線引き",
-      "quadrant": 4,
-      "share": 10,
-      "form": "人が担う",
-      "invisible": true,
-      "reason": "職員や家族の不安対応、清掃など役割外の引き受け、時間外の呼び出し。一覧に出にくいが抜けると現場が崩れる。",
-      "lens": {
-        "responsibility": { "level": 2, "tag": "境界の交渉", "note": "どこまで自分が担い、どこから他部門や管理層に返すかの線引きは人の交渉。" },
-        "bottleneck": { "level": 2, "tag": "割り込み・時間外", "note": "平時業務を中断させる最大要因。1名体制では休日・夜間の負荷がそのまま残る。" },
-        "inspection": { "level": 0, "note": "AI導入で増える「どこまでAIに任せるか」の線引きが新たに加わる。" }
-      }
-    }
-  ],
-  "lensOrder": ["time", "responsibility", "bottleneck", "inspection"],
-  "lensSummaries": {
-    "time": "時間では第2象限（35%）と第4象限（35%）で7割を占める。定型処理（第1象限）や候補抽出（第3象限）が縮んでも、残る割合が大きい。",
-    "responsibility": "安全と説明責任を決めるのは第4象限の3工程（現場適合化・個別助言・境界の線引き）。時間は全体の35%だが、ここが仕事の核になる。",
-    "bottleneck": "AIは人数を生まない。下書きや集計が速くなっても、1名体制への割り込み、部門間の調整、旧運用との並行処理が天井を決める。",
-    "inspection": "第2象限の確認コストだけでなく、第1・第3象限でも「初期構築・エラー修正・精度監視・二重運用」が正味を食う。"
-  },
-  "leadTime": {
-    "unit": "日",
-    "workLabel": "資料・集計",
-    "waitLabel": "調整・確認・並行",
-    "now": { "work": 4, "wait": 5 },
-    "after": { "work": 2.5, "wait": 5 },
-    "note": "方針改定から院内定着までの目安。文書作成が縮んでも、部門調整・承認・旧運用との並行は残る。"
-  },
-  "net": {
-    "presets": [
-      {
-        "id": "steady",
-        "label": "定常期（旧運用を終了後）",
-        "desc": "紙・FAXや二重入力を正式に終え、連携と運用が落ち着いた状態の目安（いまの作業時間＝100）。",
-        "rows": [
-          {
-            "label": "第1象限",
-            "quadrant": 1,
-            "steps": "発生届・G-MISの転記と定型集計",
-            "cut": 75,
-            "inspection": 10,
-            "rework": 5,
-            "overhead": 10,
-            "note": "連携と旧運用終了がそろえば半分前後が残る。様式改定への追随とエラー確認は残る。"
-          },
-          {
-            "label": "第2象限・検品が軽〜中",
-            "quadrant": 2,
-            "steps": "周知文・手順書・教材のたたき台",
-            "cut": 60,
-            "inspection": 22,
-            "rework": 8,
-            "overhead": 5,
-            "note": "初稿は速いが、正確性の確認と自院向けの書き直しで短縮分の半分以上が消える。"
-          },
-          {
-            "label": "第2象限・検品が重い",
-            "quadrant": 2,
-            "steps": "クラスター報告・方針変換の下書き",
-            "cut": 55,
-            "inspection": 38,
-            "rework": 12,
-            "overhead": 5,
-            "note": "症例数値の照合と現場事情への適合化、やり直しで短縮分がほぼ消える。"
-          }
-        ]
-      },
-      {
-        "id": "initial",
-        "label": "導入初期・並行運用中",
-        "desc": "連携構築・精度検証・職員教育に加え、紙やFAXの旧運用を止められない時期の目安（いまの作業時間＝100）。",
-        "rows": [
-          {
-            "label": "第1象限",
-            "quadrant": 1,
-            "steps": "発生届・G-MISの転記と定型集計",
-            "cut": 75,
-            "inspection": 15,
-            "rework": 15,
-            "overhead": 55,
-            "note": "連携エラーの手動修正、マスタ整備、紙・FAXとの二重入力が重なり、一時的に総負担が増えうる。"
-          },
-          {
-            "label": "第2象限・検品が軽〜中",
-            "quadrant": 2,
-            "steps": "周知文・手順書・教材のたたき台",
-            "cut": 60,
-            "inspection": 30,
-            "rework": 10,
-            "overhead": 20,
-            "note": "出力確認に加え、情報保護・契約確認や職員向けルール整備の負担が新しく乗る。"
-          },
-          {
-            "label": "第2象限・検品が重い",
-            "quadrant": 2,
-            "steps": "クラスター報告・方針変換の下書き",
-            "cut": 55,
-            "inspection": 42,
-            "rework": 15,
-            "overhead": 18,
-            "note": "確認の重さに加え、様式・定義が変わるたびに自動生成側を追随させる手間が増える。"
-          }
-        ]
-      }
-    ],
-    "footnote": "同じ第2象限でも検品の重さで正味は大きく変わる。専任の情報部門や事務支援がない病院では、新しく増える運用（契約・精度監視・教育・エラー対応）も担当本人に乗る。"
-  },
-  "summary": {
-    "labor": {
-      "value": "定常期で1〜2割減（初期は増減未確定）",
-      "note": "旧運用を終えられた第1象限と、検品の軽い下書きが中心。並行運用が続くと相殺される。"
-    },
-    "leadTime": {
-      "value": "大きくは縮まない",
-      "note": "1名体制・代替者不在・部門調整・他機関からの返事待ちが天井のまま残る。"
-    },
-    "quality": {
-      "value": "見逃し防止の補助には効きうる",
-      "note": "サーベイランス抽出や定型チェックは質を補える一方、検品を省くと誤った周知のリスクが上がる。"
-    }
-  },
-  "migrations": [
-    {
-      "id": "m1",
-      "stepId": "triage",
-      "from": 2,
-      "to": 1,
-      "wall": "horizontal",
-      "condition": "相談の種別ごとに「定型回答で完結してよい範囲」と「必ず人へ回す例外条件」を明文化する",
-      "cost": "過去の相談ログを分類し、振り分け基準とエスカレーション手順を作って更新し続ける手間。",
-      "caution": "自動完結率を上げることを目的にすると、個別判断が要る危ない相談まで定型回答で閉じてしまう。"
-    },
-    {
-      "id": "m2",
-      "stepId": "cluster_doc",
-      "from": 2,
-      "to": 1,
-      "wall": "horizontal",
-      "condition": "発生記録の様式・定義を統一してシステム連携し、紙・FAX・二重入力の旧運用を正式に終了する",
-      "cost": "情報部門・事務・行政側との様式すり合わせ、初期エラー修正、旧運用終了の合意形成。",
-      "caution": "旧運用を終えないまま導入すると二重入力で負担が増える。必須項目だけ埋めた報告は現場の実情を落とす。"
-    },
-    {
-      "id": "m3",
-      "stepId": "adapt",
-      "from": 4,
-      "to": 3,
-      "wall": "horizontal",
-      "condition": "自院の病床構造・動線・手順のチェック基準を構造化し、改定差分と照合できるようにする",
-      "cost": "院内手順と設備前提を文書として維持する手間。現場変更のたびに更新が要る。",
-      "caution": "チェック項目を満たすだけの「綺麗な手順書」になっても、現場で守れないなら意味がない。最終適合は人に残す。"
-    },
-    {
-      "id": "m4",
-      "stepId": "surv",
-      "from": 3,
-      "to": 1,
-      "wall": "vertical",
-      "condition": "カルテ横断の抽出モデルの汎化性能が上がり、施設ごとの重い初期調整なしで候補を絞れるようになる",
-      "cost": "構築工数は減るが、自施設での精度確認と劣化監視は残る。",
-      "caution": "別施設で高精度だったモデルが自院で落ちる例がある。導入時の施設検証は省けない。"
-    },
-    {
-      "id": "m5",
-      "stepId": "consult",
-      "from": 4,
-      "to": 2,
-      "wall": "vertical",
-      "condition": "過去の相談・施設支援の記録から、現場状況に応じた対応案のたたき台を一発で出せるようになる",
-      "cost": "記録の蓄積と個人情報保護・非学習設定の確認。",
-      "caution": "案が速く出ても正解は現場の反応で決まる（開いたまま）。合意形成と助言の責任は人に残る。"
-    }
-  ],
-  "openQuestions": [
-    {
-      "question": "発生届やG-MISの紙・FAX・手入力は、連携後に正式に廃止できる合意がありますか？",
-      "impact": "廃止できない場合、第1象限でも並行運用で正味の削減が消える。"
-    },
-    {
-      "question": "導入時の接続・契約確認・精度監視・職員教育は、情報部門や事務が担えますか？",
-      "impact": "ICN本人が担う場合、導入初期はかえって負担が増える。"
-    },
-    {
-      "question": "職員からの相談のうち、定型回答で完結する件数は全体の何割くらいありますか？",
-      "impact": "一次振り分けとFAQを第1象限へ寄せられる幅が変わる。"
-    },
-    {
-      "question": "副担当者や時間外の相談経路など、1名体制を補う仕組みはありますか？",
-      "impact": "AIで個別作業が縮んでも、業務集中と時間外負荷の天井が動くかが変わる。"
-    }
-  ]
-}
+{}
 </script>
 
 <script>
 (function(){
   "use strict";
-  var DATA = JSON.parse(document.getElementById("consultation-data").textContent);
+  var raw = (document.getElementById("consultation-data").textContent || "").trim();
+  var DATA = {};
+  try { DATA = raw ? JSON.parse(raw) : {}; } catch(e) { DATA = {}; }
+
+  var hasSteps = Array.isArray(DATA.steps) && DATA.steps.length > 0;
+  var hasBurden = !!(DATA.burden && ((Array.isArray(DATA.burden.phases) && DATA.burden.phases.length) || (Array.isArray(DATA.burden.items) && DATA.burden.items.length)));
+  var hasSummary = !!(DATA.summary && (DATA.summary.time || DATA.summary.wait || DATA.summary.quality));
+  var hasMigs = Array.isArray(DATA.migrations) && DATA.migrations.length > 0;
+  var hasQs = Array.isArray(DATA.openQuestions) && DATA.openQuestions.length > 0;
+  var hasMeta = !!(DATA.meta && (DATA.meta.topic || DATA.meta.title || DATA.meta.summary));
+  if (!hasSteps && !hasBurden && !hasSummary && !hasMigs && !hasQs && !hasMeta){
+    document.getElementById("empty-wrap").hidden = false;
+    return;
+  }
+  document.getElementById("topbar").hidden = false;
+  document.getElementById("app").hidden = false;
 
   var QUAD = {
-    1:{label:"第1象限", short:"定型", color:"var(--q1)", hex:"#1F5C4D", bg:"#EAF2EE"},
-    2:{label:"第2象限", short:"流暢だが保証なし", color:"var(--q2)", hex:"#94601B", bg:"#F8F0E2"},
-    3:{label:"第3象限", short:"探索して確かめる", color:"var(--q3)", hex:"#364B8A", bg:"#ECEFF8"},
-    4:{label:"第4象限", short:"人が担う比重が大きい", color:"var(--q4)", hex:"#963B32", bg:"#F8EAE8"}
+    1:{label:"第1象限", short:"任せやすい", color:"var(--q1)", hex:"#1D6351", bg:"#EBF4F0"},
+    2:{label:"第2象限", short:"確認がカギ", color:"var(--q2)", hex:"#9A6216", bg:"#FBF3E4"},
+    3:{label:"第3象限", short:"探して絞る", color:"var(--q3)", hex:"#364F94", bg:"#EDF1FA"},
+    4:{label:"第4象限", short:"人が中心",   color:"var(--q4)", hex:"#9E3D34", bg:"#FAECEA"}
   };
-
   var LENS_DEF = {
-    time:{label:"時間", head:"時間の視点", desc:"円の大きさ（時間の目安）で見る。"},
-    responsibility:{label:"責任", head:"責任の視点", desc:"誤ったときに誰が何を負うかで見る。"},
-    bottleneck:{label:"ボトルネック", head:"ボトルネックの視点", desc:"仕上がりや負荷の天井をどこが決めているかで見る。"},
-    inspection:{label:"検品・運用", head:"検品・運用コストの視点", desc:"確認の手間と、導入・維持・並行運用で増える負担で見る。"},
-    humanValue:{label:"人がやる価値", head:"人がやる価値の視点", desc:"人が担うこと自体に意味があるかで見る。"}
+    time:{label:"時間", head:"時間の見方", desc:"作業にかかる時間の大きさで見ます。"},
+    responsibility:{label:"責任", head:"責任の見方", desc:"まちがえたときに誰が責任を負うかで見ます。"},
+    bottleneck:{label:"詰まりやすい所", head:"詰まりやすい所の見方", desc:"全体の進み具合や負担の限界をどこが決めているかで見ます。"},
+    checkCost:{label:"確認と運用の手間", head:"確認と運用の手間の見方", desc:"確認や手直し、準備やルール更新で増える負担で見ます。"},
+    humanValue:{label:"人がやる意味", head:"人がやる意味の見方", desc:"人が直接やること自体に価値があるかで見ます。"}
   };
-
-  var WALL = {
+  var WALL_DEF = {
     horizontal:{
-      lead:"横の壁（閉じた／開いた）は前提を整えないと動かない。",
-      body:"基準づくりや連携、旧運用の終了には手間がかかる。測りやすい代理指標で無理に閉じると、検証器を安く通るだけの出力を生む。",
-      cautionLabel:"無理に閉じる・二重運用の危険"
+      lead:"横の壁（閉じた領域／開いた領域）はAIが賢くなっても勝手には動きません。",
+      body:"基準を決めたり、古いやり方をやめたりする工夫が必要です。ただし、測りやすい数字だけで無理に決めると、本来の目的からずれる危険があります。"
     },
     vertical:{
-      lead:"縦の壁（圧縮可能／圧縮不可）は主にモデルやツールの進歩で動く。",
-      body:"時期は読みにくく、動いても開いた領域の仕事は開いたまま残る。施設・現場ごとの確認は省けない。",
-      cautionLabel:"注意"
+      lead:"縦の壁（圧縮可能／圧縮不可）は主にAIや道具の進歩で動きます。",
+      body:"いつ変わるかは読みにくく、動いたとしても「開いた領域」のままの作業では人による確認が欠かせません。"
     }
   };
-
-  var presets = (DATA.net && Array.isArray(DATA.net.presets) && DATA.net.presets.length) ? DATA.net.presets : null;
-  var state = {
-    lens: (DATA.lensOrder && DATA.lensOrder[0]) || "time",
-    selected: null,
-    preset: presets ? presets[0].id : null,
-    wall: "horizontal",
-    mig: null
-  };
-
-  var stepById = {};
-  (DATA.steps || []).forEach(function(s){ stepById[s.id] = s; });
 
   function el(tag, attrs){
     var e = document.createElement(tag);
@@ -1253,13 +598,15 @@ footer.source code{
     }
     for (var i = 2; i < arguments.length; i++){
       var c = arguments[i];
-      if (c == null) continue;
-      if (Array.isArray(c)) c.forEach(function(x){ if (x != null) e.append(x); });
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function(x){ if (x != null && x !== false) e.append(x); });
       else e.append(c);
     }
     return e;
   }
-
+  function setKids(node, kids){
+    node.replaceChildren.apply(node, kids.filter(function(x){ return x != null && x !== false; }));
+  }
   var SVGNS = "http://www.w3.org/2000/svg";
   function svg(tag, attrs){
     var e = document.createElementNS(SVGNS, tag);
@@ -1267,515 +614,366 @@ footer.source code{
     for (var i = 2; i < arguments.length; i++) if (arguments[i] != null) e.append(arguments[i]);
     return e;
   }
-
   function fmt(n){ return (Math.round(n * 10) / 10).toString(); }
 
-  /* ---------- header & mix ---------- */
-  function renderHeader(){
+  var steps = DATA.steps || [], stepById = {};
+  steps.forEach(function(s, i){ if (!s.id) s.id = "step_" + (i + 1); stepById[s.id] = s; });
+  var hasShare = hasSteps && steps.some(function(s){ return Number(s.share) > 0; });
+  var hasInvisible = hasSteps && steps.some(function(s){ return !!s.invisible; });
+
+  /* Header */
+  (function(){
     var m = DATA.meta || {};
-    document.title = (m.title ? m.title + "｜" : "") + "四象限で見る仕事のAI代替";
-    document.getElementById("top-job").textContent = m.title || "四象限で見る仕事のAI代替";
+    var heading = m.title || (m.topic ? "「" + m.topic + "」がAIで代替できるか2つの軸で考える" : "相談内容がAIで代替できるか2つの軸で考える");
+    document.title = heading;
+    document.getElementById("page-title").textContent = heading;
+    if (m.topic) document.getElementById("top-brand").textContent = "えりわけ｜" + m.topic;
     document.getElementById("top-meta").textContent = [m.round, m.date].filter(Boolean).join("・");
-    document.getElementById("top-sample").hidden = !m.sample;
+    if (m.frameworkIntro) document.getElementById("framework-intro").textContent = m.frameworkIntro;
 
-    document.getElementById("mix-job").textContent = m.title || "対象業務";
-    document.getElementById("case-title").textContent = m.title || "";
-    document.getElementById("case-scope").textContent = m.scope || "";
-    document.getElementById("case-request").textContent = m.request || "";
-
-    var ul = document.getElementById("case-assumptions");
-    (DATA.assumptions || []).forEach(function(a){ ul.append(el("li", {text:a})); });
-
-    var sNote = document.getElementById("sample-note");
-    if (m.sample){
-      sNote.hidden = false;
-      sNote.textContent = "※ 見本データ（ICN業務の例）。実際の相談では末尾のJSONを差し替えて使う。";
-      document.getElementById("sample-ref").hidden = false;
-    }
-  }
-
-  function renderMix(){
-    var sums = {1:0,2:0,3:0,4:0};
-    (DATA.steps || []).forEach(function(s){ sums[s.quadrant] += Number(s.share) || 0; });
-    var total = sums[1] + sums[2] + sums[3] + sums[4] || 1;
-    var bar = document.getElementById("mixbar");
-    var legend = document.getElementById("mix-legend");
-    var ariaParts = [];
-
-    [1,2,3,4].forEach(function(q){
-      var pct = sums[q] / total * 100;
-      ariaParts.push(QUAD[q].label + " " + fmt(pct) + "%");
-      if (pct > 0){
-        bar.append(el("span", {
-          class:"seg",
-          style:"width:" + pct + "%;background:" + QUAD[q].color
-        }, pct >= 9 ? fmt(pct) + "%" : ""));
+    var hasCase = !!(m.scope || m.summary || (Array.isArray(DATA.assumptions) && DATA.assumptions.length));
+    if (hasCase){
+      document.getElementById("hero-grid").classList.add("has-case");
+      document.getElementById("case-box").hidden = false;
+      document.getElementById("case-topic").textContent = m.topic || heading;
+      if (m.scope){ var sc = document.getElementById("case-scope"); sc.textContent = m.scope; sc.hidden = false; }
+      if (m.summary){ var sm = document.getElementById("case-summary"); sm.textContent = m.summary; sm.hidden = false; }
+      if (Array.isArray(DATA.assumptions) && DATA.assumptions.length){
+        document.getElementById("assumptions-wrap").hidden = false;
+        var ul = document.getElementById("case-assumptions");
+        DATA.assumptions.forEach(function(a){ ul.append(el("li", {text:a})); });
       }
-      legend.append(el("div", {class:"ml-item"},
-        el("i", {style:"background:" + QUAD[q].color}),
-        el("span", null,
-          el("b", {text:QUAD[q].label + " " + fmt(pct) + "%"}),
-          el("small", {text:QUAD[q].short})
-        )
-      ));
-    });
-    bar.setAttribute("aria-label", "四象限の時間割合：" + ariaParts.join("、"));
-  }
+    }
+    if (hasShare){
+      document.getElementById("mix-block").hidden = false;
+      if (m.topic) document.getElementById("mix-label").textContent = "「" + m.topic + "」の作業を4つの場所に分けた時間の割合（目安）";
+      var sums = {1:0,2:0,3:0,4:0};
+      steps.forEach(function(s){ sums[Number(s.quadrant)] += Number(s.share) || 0; });
+      var total = sums[1] + sums[2] + sums[3] + sums[4] || 1;
+      var bar = document.getElementById("mixbar"), legend = document.getElementById("mix-legend"), aria = [];
+      [1,2,3,4].forEach(function(q){
+        var pct = sums[q] / total * 100;
+        aria.push(QUAD[q].label + " " + fmt(pct) + "%");
+        if (pct > 0) bar.append(el("span", {class:"seg", style:"width:" + pct + "%;background:" + QUAD[q].color}, pct >= 10 ? fmt(pct) + "%" : ""));
+        legend.append(el("div", {class:"ml"}, el("i", {style:"background:" + QUAD[q].color}), el("span", null, el("b", {text:QUAD[q].label + " " + fmt(pct) + "%"}), el("small", {text:QUAD[q].short}))));
+      });
+      bar.setAttribute("aria-label", "4つの場所の時間割合：" + aria.join("、"));
+    }
+  })();
 
-  /* ---------- pillar 2: workmap & lenses ---------- */
+  /* Guide */
+  (function(){
+    var mode = DATA.showGuide === undefined ? true : DATA.showGuide;
+    if (mode === false) return;
+    document.getElementById("sec-guide").hidden = false;
+    if (mode === "compact"){
+      document.getElementById("guide-head").hidden = true;
+      var btn = document.getElementById("guide-toggle"), body = document.getElementById("guide-body"), lab = document.getElementById("guide-toggle-label");
+      btn.hidden = false; body.hidden = true;
+      btn.addEventListener("click", function(){
+        var open = body.hidden;
+        body.hidden = !open; btn.setAttribute("aria-expanded", String(open)); lab.textContent = open ? "閉じる" : "開く";
+      });
+    }
+  })();
+
+  /* Steps & Lenses */
+  var activeLenses = [];
+  if (hasSteps && Array.isArray(DATA.lensOrder)){
+    DATA.lensOrder.forEach(function(id){ if (LENS_DEF[id] && activeLenses.indexOf(id) === -1) activeLenses.push(id); });
+    if (activeLenses.length < 2) activeLenses = [];
+  }
+  var stepState = { lens: activeLenses[0] || null, selected: null };
+
   function lensInfo(step, lens){
-    if (lens === "time"){
-      var big = (Number(step.share) || 0) >= 15;
-      return { level: big ? 2 : 1, tag: big ? "比重が大きい" : "", note: "全体の時間の約" + step.share + "%を占める。" };
+    if (!lens) return { level:1, tag:"", note:"" };
+    if (lens === "time" && hasShare){
+      var big = (Number(step.share) || 0) >= 20;
+      return { level: big ? 2 : 1, tag: big ? "時間が大きい" : "", note: "全体の作業時間のうち約" + step.share + "%を占めています。" };
     }
     var l = (step.lens || {})[lens] || {};
     return { level: l.level == null ? 1 : l.level, tag: l.tag || "", note: l.note || "" };
   }
 
-  function renderLensButtons(){
-    var ctl = document.getElementById("lens-ctl");
-    (DATA.lensOrder || ["time","responsibility","bottleneck","inspection"]).slice(0,4).forEach(function(id){
-      if (!LENS_DEF[id]) return;
-      ctl.append(el("button", {
-        type:"button",
-        "data-lens":id,
-        "aria-pressed":String(id === state.lens),
-        onclick:function(){ state.lens = id; updateLens(); }
-      }, LENS_DEF[id].label));
-    });
-  }
-
-  function renderMap(){
-    var map = document.getElementById("workmap");
-    [1,2,3,4].forEach(function(q){
-      var cell = map.querySelector('.cell[data-q="' + q + '"]');
-      var steps = (DATA.steps || []).filter(function(s){ return Number(s.quadrant) === q; });
-      var sum = steps.reduce(function(a,s){ return a + (Number(s.share) || 0); }, 0);
-      cell.append(el("div", {class:"cell-head"},
-        el("span", {text:QUAD[q].label}),
-        el("span", {class:"num", text:"計 " + fmt(sum) + "%"})
-      ));
-      var wrap = el("div", {class:"cell-steps"});
-      if (!steps.length){
-        wrap.append(el("p", {class:"cell-empty", text:"該当なし"}));
-      }
-      steps.forEach(function(st){
-        var d = Math.max(28, Math.round(11.5 * Math.sqrt(Number(st.share) || 1)));
-        wrap.append(el("button", {
-          type:"button",
-          class:"step q" + q + (st.invisible ? " invisible" : ""),
-          "data-id":st.id,
-          "aria-pressed":"false",
-          "aria-label":st.name + "（" + QUAD[q].label + "、約" + st.share + "%" + (st.invisible ? "、一覧に出にくい工程" : "") + "）",
-          onclick:function(){ selectStep(st.id); }
-        },
-          el("span", {class:"dot", style:"--d:" + d + "px", "aria-hidden":"true"}, st.share + "%"),
-          el("span", {class:"nm", text:st.name}),
-          el("span", {class:"ltag"})
-        ));
-      });
-      cell.append(wrap);
-    });
-  }
-
   function renderLead(lt){
-    var unit = lt.unit || "日";
-    var wLab = lt.workLabel || "作業";
-    var tLab = lt.waitLabel || "待ち・調整";
+    var unit = lt.unit || "日", wLab = lt.workLabel || "作業", tLab = lt.waitLabel || "待ち・調整";
     var max = Math.max(lt.now.work + lt.now.wait, lt.after.work + lt.after.wait) || 1;
     function row(name, v){
       return el("div", {class:"lead-row"},
         el("span", {text:name}),
         el("div", {class:"lead-bar", role:"img", "aria-label":name + "：" + wLab + v.work + unit + "、" + tLab + v.wait + unit},
-          el("span", {class:"w", style:"width:" + (v.work / max * 100) + "%"}, wLab + " " + v.work),
-          el("span", {class:"t", style:"width:" + (v.wait / max * 100) + "%"}, tLab + " " + v.wait)
+          el("span", {class:"w", style:"width:" + (v.work / max * 100) + "%"}, v.work + unit),
+          el("span", {class:"t", style:"width:" + (v.wait / max * 100) + "%"}, v.wait + unit)
         ),
         el("span", {class:"tot"}, "計 " + fmt(v.work + v.wait) + unit)
       );
     }
     return el("div", {class:"lead-box"},
-      row("現状", lt.now),
-      row("AI活用後", lt.after),
+      el("div", {class:"lead-legend"},
+        el("span", null, el("i", {style:"background:var(--q1)"}), wLab),
+        el("span", null, el("i", {style:"background:var(--q4-bg);border:1px solid var(--q4-bd)"}), tLab)
+      ),
+      row("いま", lt.now), row("AI活用後", lt.after),
       lt.note ? el("p", {class:"lead-cap", text:lt.note}) : null
     );
   }
 
-  function pickDefaultStep(){
-    var steps = DATA.steps || [];
-    for (var i = 0; i < steps.length; i++){
-      if (lensInfo(steps[i], state.lens).level === 2) return steps[i].id;
-    }
-    return steps.length ? steps[0].id : null;
-  }
-
-  function updateLens(){
-    document.querySelectorAll("#lens-ctl button").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.lens === state.lens));
-    });
-    document.querySelectorAll("#workmap .step").forEach(function(b){
-      var info = lensInfo(stepById[b.dataset.id], state.lens);
-      b.classList.remove("lv0","lv1","lv2");
-      b.classList.add("lv" + info.level);
-      b.querySelector(".ltag").textContent = info.level === 2 ? info.tag : "";
-    });
-    var def = LENS_DEF[state.lens];
-    var panel = document.getElementById("lens-panel");
-    panel.replaceChildren(
-      el("div", {class:"ls-head"},
-        el("h3", {text:def.head}),
-        el("span", {class:"ls-desc", text:def.desc})
-      ),
-      el("p", {class:"ls-body", text:(DATA.lensSummaries || {})[state.lens] || ""})
-    );
-    if (state.lens === "bottleneck" && DATA.leadTime){
-      panel.append(renderLead(DATA.leadTime));
-    }
-    if (!state.selected) state.selected = pickDefaultStep();
-    syncStepSelection();
-    renderDetail();
-  }
-
   function syncStepSelection(){
-    document.querySelectorAll("#workmap .step").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.id === state.selected));
-    });
+    document.querySelectorAll("#workmap .step").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.id === stepState.selected)); });
   }
-
-  function selectStep(id){
-    state.selected = id;
-    syncStepSelection();
-    renderDetail();
-  }
-
   function renderDetail(){
-    var box = document.getElementById("detail");
-    var st = state.selected && stepById[state.selected];
-    if (!st){
-      box.replaceChildren(el("p", {style:"font-size:13.5px;color:var(--muted)", text:"工程を選ぶと詳細が表示されます。"}));
-      return;
-    }
-    var q = Number(st.quadrant);
-    var info = lensInfo(st, state.lens);
-    box.replaceChildren(
+    var box = document.getElementById("detail"), st = stepState.selected && stepById[stepState.selected];
+    if (!st) return;
+    var q = Number(st.quadrant), info = stepState.lens ? lensInfo(st, stepState.lens) : null;
+    var showMeta = (hasShare && Number(st.share) > 0) || !!st.form;
+    setKids(box, [
       el("div", {class:"d-badges"},
         el("span", {class:"qbadge q" + q, text:QUAD[q].label + "・" + QUAD[q].short}),
-        st.invisible ? el("span", {class:"inv-tag", text:"一覧に出にくい工程"}) : null
+        st.invisible ? el("span", {class:"inv-tag", text:"表に出にくい作業"}) : null
       ),
       el("h3", {text:st.name}),
-      el("div", {class:"d-meta"},
-        el("span", null, "時間割合 ", el("b", {class:"num", text:"約" + st.share + "%"})),
-        el("span", null, "任せ方 ", el("b", {text:st.form || "未設定"}))
-      ),
-      el("div", {class:"d-sec"},
-        el("h4", {text:"この象限に置いた理由"}),
-        el("p", {text:st.reason || ""})
-      ),
-      el("div", {class:"d-sec"},
-        el("h4", {text:LENS_DEF[state.lens].head + "で見ると"}),
-        el("p", {text:info.note || "この視点では特に大きな偏りはない。"})
-      )
-    );
+      showMeta ? el("div", {class:"d-meta"},
+        (hasShare && Number(st.share) > 0) ? el("span", null, "時間の目安 ", el("b", {class:"num", text:"約" + st.share + "%"})) : null,
+        st.form ? el("span", null, "おすすめの任せ方 ", el("b", {text:st.form})) : null
+      ) : null,
+      st.reason ? el("div", {class:"d-sec"}, el("h4", {text:"この場所に置いた理由"}), el("p", {text:st.reason})) : null,
+      (info && info.note) ? el("div", {class:"d-sec"}, el("h4", {text:LENS_DEF[stepState.lens].head + "で見ると"}), el("p", {text:info.note})) : null
+    ]);
   }
-
-  /* ---------- pillar 3: net estimate ---------- */
-  function renderNetPresets(){
-    var wrap = document.getElementById("net-presets");
-    if (!presets || presets.length < 2){
-      wrap.hidden = true;
-      return;
-    }
-    wrap.hidden = false;
-    presets.forEach(function(p){
-      wrap.append(el("button", {
-        type:"button",
-        "data-preset":p.id,
-        "aria-pressed":String(p.id === state.preset),
-        onclick:function(){ state.preset = p.id; updateNet(); }
-      }, p.label));
+  function selectStep(id){ stepState.selected = id; syncStepSelection(); renderDetail(); }
+  function updateLens(){
+    document.querySelectorAll("#lens-ctl button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.lens === stepState.lens)); });
+    document.querySelectorAll("#workmap .step").forEach(function(b){
+      var info = lensInfo(stepById[b.dataset.id], stepState.lens);
+      b.classList.remove("lv0","lv1","lv2"); b.classList.add("lv" + info.level);
+      b.querySelector(".ltag").textContent = info.level === 2 ? info.tag : "";
     });
+    var def = LENS_DEF[stepState.lens], panel = document.getElementById("lens-panel");
+    panel.hidden = false;
+    setKids(panel, [
+      el("div", {class:"lp-head"}, el("h3", {text:def.head}), el("span", {class:"lp-desc", text:def.desc})),
+      (DATA.lensSummaries && DATA.lensSummaries[stepState.lens]) ? el("p", {class:"lp-body", text:DATA.lensSummaries[stepState.lens]}) : null,
+      (stepState.lens === "bottleneck" && DATA.leadTime) ? renderLead(DATA.leadTime) : null
+    ]);
+    syncStepSelection(); renderDetail();
   }
 
-  function activeNetData(){
-    if (presets){
-      for (var i = 0; i < presets.length; i++){
-        if (presets[i].id === state.preset) return presets[i];
-      }
-      return presets[0];
-    }
-    return { desc:"いまの作業時間を100としたときの目安。", rows:(DATA.net && DATA.net.rows) || [] };
-  }
-
-  function updateNet(){
-    document.querySelectorAll("#net-presets button").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.preset === state.preset));
-    });
-    var cur = activeNetData();
-    document.getElementById("net-desc").textContent = cur.desc || "";
-    var box = document.getElementById("net-rows");
-    box.replaceChildren();
-
-    (cur.rows || []).forEach(function(r){
-      var cut = Number(r.cut) || 0;
-      var insp = Number(r.inspection) || 0;
-      var rew = Number(r.rework) || 0;
-      var ovh = Number(r.overhead) || 0;
-      var totalCost = insp + rew + ovh;
-      var net = cut - totalCost;
-      var scale = Math.max(100, totalCost);
-
-      var wNet = Math.max(net, 0) / scale * 100;
-      var wInsp = insp / scale * 100;
-      var wRew = rew / scale * 100;
-      var wOvh = ovh / scale * 100;
-
-      var valText = net < 0 ? ("+" + Math.abs(Math.round(net)) + "（増加）") : (net <= 4 ? "ほぼゼロ" : "約" + Math.round(net) + "減");
-      var valClass = net < 0 ? "neg" : (net > 10 ? "pos" : "");
-      var q = Number(r.quadrant);
-      var subLabel = (r.label || "").replace(QUAD[q].label, "").replace(/^・/, "");
-
-      var calcParts = ["短縮 " + cut, "検品 " + insp, "手戻り " + rew];
-      if (ovh > 0) calcParts.push("新運用 " + ovh);
-      var calcText = calcParts.join(" − ") + " ＝ 正味 " + (net < 0 ? net + "（増える）" : net);
-
-      box.append(el("div", {class:"net-row"},
-        el("div", {class:"nr-head"},
-          el("div", null,
-            el("p", {class:"nr-title"},
-              el("span", {class:"qbadge q" + q, text:QUAD[q].label}),
-              subLabel || null
-            ),
-            el("span", {class:"nr-steps", text:r.steps || ""})
-          ),
-          el("p", {class:"nr-val"},
-            el("small", {text:"正味の変化"}),
-            el("b", {class:valClass, text:valText})
-          )
-        ),
-        el("div", {
-          class:"nbar",
-          role:"img",
-          "aria-label":(r.label || "") + "：" + calcText
-        },
-          wNet > 0 ? el("span", {class:"net", style:"width:" + wNet + "%"}) : null,
-          wInsp > 0 ? el("span", {class:"insp", style:"width:" + wInsp + "%"}) : null,
-          wRew > 0 ? el("span", {class:"rew", style:"width:" + wRew + "%"}) : null,
-          wOvh > 0 ? el("span", {class:"ovh", style:"width:" + wOvh + "%"}) : null,
-          net < 0 ? el("span", {class:"cut-mark", style:"left:" + (cut / scale * 100) + "%", title:"短縮分（" + cut + "）の境界"}) : null
-        ),
-        net < 0 ? el("p", {class:"nbar-overflow", text:"※ 確認・新運用の合計（" + totalCost + "）が短縮分（" + cut + "・縦線）を上回っている"}) : null,
-        el("p", {class:"nr-calc", text:calcText}),
-        r.note ? el("p", {class:"nr-note", text:r.note}) : null
-      ));
-    });
-
-    if (DATA.net && DATA.net.footnote){
-      document.getElementById("net-footnote").textContent = DATA.net.footnote;
-    }
-  }
-
-  function renderSummary(){
-    var s = DATA.summary || {};
-    var three = document.getElementById("three");
-    [["labor","工数"],["leadTime","リードタイム"],["quality","品質・リスク"]].forEach(function(p){
-      var v = s[p[0]] || {};
-      three.append(el("div", {class:"fig"},
-        el("h3", {text:p[1]}),
-        el("p", {class:"v", text:v.value || "—"}),
-        el("p", {text:v.note || ""})
-      ));
-    });
-  }
-
-  /* ---------- pillar 4: migrations ---------- */
-  var CENTER = {1:[100,90], 2:[300,90], 3:[100,220], 4:[300,220]};
-  function wallOf(m){
-    if (m.wall) return m.wall;
-    return (Math.ceil(Number(m.from)/2) === Math.ceil(Number(m.to)/2)) ? "horizontal" : "vertical";
-  }
-  function migsFor(w){ return (DATA.migrations || []).filter(function(m){ return wallOf(m) === w; }); }
-
-  function renderWallButtons(){
-    document.querySelectorAll("#wall-ctl button").forEach(function(b){
-      b.addEventListener("click", function(){
-        state.wall = b.dataset.wall;
-        var list = migsFor(state.wall);
-        state.mig = list.length ? list[0].id : null;
-        updateMig();
+  if (hasSteps){
+    document.getElementById("sec-steps").hidden = false;
+    var hasLens = activeLenses.length >= 2;
+    document.getElementById("steps-lead").textContent = hasLens
+      ? "作業の配置はそのままに、見方だけを切り替えて比べられます。気になる作業を押すと、その場所に置いた理由が見られます。"
+      : "お聞きした作業を4つの場所に置いてみました。気になる作業を押すと、その場所に置いた理由とおすすめの任せ方が見られます。";
+    if (hasLens){
+      var ctl = document.getElementById("lens-ctl"); ctl.hidden = false;
+      activeLenses.slice(0,4).forEach(function(id){
+        ctl.append(el("button", {type:"button", "data-lens":id, "aria-pressed":String(id === stepState.lens), onclick:function(){ stepState.lens = id; updateLens(); }}, LENS_DEF[id].label));
       });
+    }
+    var map = document.getElementById("workmap");
+    [1,2,3,4].forEach(function(q){
+      var cell = map.querySelector('.cell[data-q="' + q + '"]');
+      var qSteps = steps.filter(function(s){ return Number(s.quadrant) === q; });
+      var sum = qSteps.reduce(function(a,s){ return a + (Number(s.share) || 0); }, 0);
+      cell.append(el("div", {class:"cell-head"}, el("span", {text:QUAD[q].label + "・" + QUAD[q].short}), hasShare ? el("span", {class:"num ch-sub", text:"計 " + fmt(sum) + "%"}) : null));
+      var wrap = el("div", {class:"cell-steps" + (hasShare ? " has-share" : "")});
+      if (!qSteps.length) wrap.append(el("p", {class:"cell-empty", text:"該当なし"}));
+      qSteps.forEach(function(st){
+        var shareNum = Number(st.share) || 0, d = Math.max(34, Math.round(12 * Math.sqrt(shareNum || 4)));
+        wrap.append(el("button", {type:"button", class:"step q" + q + (st.invisible ? " invisible" : ""), "data-id":st.id, "aria-pressed":"false", onclick:function(){ selectStep(st.id); }},
+          hasShare ? el("span", {class:"pct", style:"--d:" + d + "px", "aria-hidden":"true"}, shareNum ? shareNum + "%" : "—") : el("span", {class:"dot", "aria-hidden":"true"}),
+          el("span", {class:"st-text"}, el("span", {class:"nm", text:st.name}), (!hasShare && st.form) ? el("span", {class:"fm", text:st.form}) : null, el("span", {class:"ltag"}))
+        ));
+      });
+      cell.append(wrap);
     });
+    var legend = document.getElementById("wm-legend");
+    if (hasShare) legend.append(el("span", null, el("i", {class:"lg-dot"}), el("i", {class:"lg-dot big"}), "円の大きさ＝時間の目安"));
+    if (hasInvisible) legend.append(el("span", null, el("i", {class:"lg-dot dash"}), "点線の枠＝表に出にくい作業"));
+    if (hasLens) legend.append(el("span", null, el("i", {class:"lg-dot ring"}), "太い枠＝この見方で特に大事な作業"));
+    if (legend.childNodes.length) legend.hidden = false;
+    var noteParts = ["「できあがるもの」と「それでよいと決める基準」で分けています（時間帯や担当部署ではありません）。"];
+    if (!hasShare) noteParts.push("それぞれの作業にかかる時間の割合がわかると、どこを減らすと楽になりやすいかも見えてきます。");
+    document.getElementById("map-note").textContent = noteParts.join(" ");
+    stepState.selected = (function(){
+      if (stepState.lens){ for (var i = 0; i < steps.length; i++) if (lensInfo(steps[i], stepState.lens).level === 2) return steps[i].id; }
+      return steps[0].id;
+    })();
+    if (hasLens) updateLens(); else { syncStepSelection(); renderDetail(); }
   }
 
-  function drawMigSvg(){
-    var s = document.getElementById("mig-svg");
-    s.replaceChildren();
-    var defs = svg("defs", {});
-    defs.append(svg("marker", {id:"ah", viewBox:"0 0 10 10", refX:"8", refY:"5", markerWidth:"6.5", markerHeight:"6.5", orient:"auto-start-reverse"},
-      svg("path", {d:"M0,0 L10,5 L0,10 z", fill:"#1B2F4A"})));
-    defs.append(svg("marker", {id:"ah-dim", viewBox:"0 0 10 10", refX:"8", refY:"5", markerWidth:"6.5", markerHeight:"6.5", orient:"auto-start-reverse"},
-      svg("path", {d:"M0,0 L10,5 L0,10 z", fill:"#A7A094"})));
-    s.append(defs);
-
-    [1,2,3,4].forEach(function(q){
-      var x = (q % 2 === 1) ? 6 : 206;
-      var y = (q <= 2) ? 6 : 160;
-      s.append(svg("rect", {x:x, y:y, width:188, height:144, rx:4, fill:QUAD[q].bg, stroke:"#E2DDD2", "stroke-width":1}));
-      var labelY = (q <= 2) ? (y + 21) : (y + 132);
-      var t = svg("text", {x:x + 10, y:labelY, "font-size":11.5, "font-weight":700, fill:QUAD[q].hex});
-      t.textContent = QUAD[q].label + " " + QUAD[q].short;
-      s.append(t);
+  /* Burden & Summary */
+  var phases = hasBurden ? ((Array.isArray(DATA.burden.phases) && DATA.burden.phases.length) ? DATA.burden.phases : [{ id:"default", label:"", desc:DATA.burden.desc || "", items:DATA.burden.items || [] }]) : null;
+  var phaseId = phases ? phases[0].id : null;
+  function autoOutlook(saved, added){
+    var diff = Math.round(saved - added);
+    if (diff >= 35) return { text:"大きく減りそう（目安 " + diff + " 減）", tone:"pos" };
+    if (diff >= 15) return { text:"すこし減りそう（目安 " + diff + " 減）", tone:"pos" };
+    if (diff > 4)   return { text:"わずかに減りそう（目安 " + diff + " 減）", tone:"neutral" };
+    if (diff >= -4) return { text:"ほぼ変わらない", tone:"neutral" };
+    return { text:"かえって増えそう（目安 " + Math.abs(diff) + " 増）", tone:"neg" };
+  }
+  function updateBurden(){
+    document.querySelectorAll("#phase-ctl button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.phase === phaseId)); });
+    var cur = phases.filter(function(p){ return p.id === phaseId; })[0] || phases[0];
+    var desc = document.getElementById("phase-desc");
+    if (cur.desc){ desc.textContent = cur.desc; desc.hidden = false; } else desc.hidden = true;
+    var list = document.getElementById("burden-list"); list.replaceChildren();
+    var anyBars = false;
+    (cur.items || []).forEach(function(it){
+      var q = Number(it.quadrant) || 0;
+      var hasNums = (typeof it.saved === "number") && it.added && (typeof it.added.check === "number" || typeof it.added.redo === "number" || typeof it.added.setup === "number");
+      if (hasNums) anyBars = true;
+      var check = hasNums ? (Number(it.added.check) || 0) : 0, redo = hasNums ? (Number(it.added.redo) || 0) : 0, setup = hasNums ? (Number(it.added.setup) || 0) : 0;
+      var addedTotal = check + redo + setup, saved = hasNums ? (Number(it.saved) || 0) : 0;
+      var auto = hasNums ? autoOutlook(saved, addedTotal) : { text:"", tone:"neutral" };
+      var outlookText = it.outlook || auto.text, tone = it.tone || auto.tone;
+      var barsEl = null;
+      if (hasNums){
+        var maxScale = Math.max(100, saved, addedTotal), parts = [];
+        if (check > 0) parts.push("確認と手直し " + check);
+        if (redo > 0)  parts.push("やり直し " + redo);
+        if (setup > 0) parts.push("準備や両立 " + setup);
+        barsEl = el("div", {class:"b-bars"},
+          el("div", {class:"bar-row"},
+            el("div", {class:"bar-row-head"}, el("span", {class:"lbl-save", text:"AIを使って減らせる負担"}), el("span", {class:"val", text:"目安 " + saved})),
+            el("div", {class:"track", role:"img", "aria-label":"減らせる負担 目安" + saved}, saved > 0 ? el("span", {class:"s-save", style:"width:" + (saved / maxScale * 100) + "%"}) : null)
+          ),
+          el("div", {class:"bar-row"},
+            el("div", {class:"bar-row-head"}, el("span", {class:"lbl-add", text:"AIを使うことで新しく増える負担"}), el("span", {class:"val", text:"合計 " + addedTotal})),
+            el("div", {class:"track", role:"img", "aria-label":"新しく増える負担 合計" + addedTotal},
+              check > 0 ? el("span", {class:"s-check", style:"width:" + (check / maxScale * 100) + "%"}) : null,
+              redo > 0 ? el("span", {class:"s-redo", style:"width:" + (redo / maxScale * 100) + "%"}) : null,
+              setup > 0 ? el("span", {class:"s-setup", style:"width:" + (setup / maxScale * 100) + "%"}) : null
+            ),
+            parts.length ? el("p", {class:"bar-parts", text:"内訳：" + parts.join(" ／ ")}) : null
+          )
+        );
+      }
+      var colsEl = ((Array.isArray(it.savedItems) && it.savedItems.length) || (Array.isArray(it.addedItems) && it.addedItems.length)) ? el("div", {class:"b-cols"},
+        el("div", {class:"b-col save"}, el("h4", {text:"AIを使って減らせる負担"}), el("ul", null, (it.savedItems || []).map(function(x){ return el("li", {text:x}); }))),
+        el("div", {class:"b-col add"}, el("h4", {text:"AIを使うことで新しく増える負担"}), el("ul", null, (it.addedItems || []).map(function(x){ return el("li", {text:x}); })))
+      ) : null;
+      list.append(el("div", {class:"b-card"},
+        el("div", {class:"b-head"},
+          el("div", null, el("p", {class:"b-title"}, q ? el("span", {class:"qbadge q" + q, text:QUAD[q].label}) : null, it.label || ""), it.steps ? el("span", {class:"b-steps", text:it.steps}) : null),
+          outlookText ? el("div", {class:"b-outlook " + tone}, el("small", {text:"AIで削減できる時間の目安"}), el("b", {text:outlookText})) : null
+        ),
+        barsEl, colsEl, it.note ? el("p", {class:"b-note", text:it.note}) : null
+      ));
     });
+    document.getElementById("b-legend").hidden = !anyBars;
+  }
+  if (hasBurden || hasSummary){
+    document.getElementById("sec-burden").hidden = false;
+    if (hasBurden){
+      document.getElementById("burden-wrap").hidden = false;
+      if (phases.length >= 2){
+        var pctl = document.getElementById("phase-ctl"); pctl.hidden = false;
+        phases.forEach(function(p){ pctl.append(el("button", {type:"button", "data-phase":p.id, "aria-pressed":String(p.id === phaseId), onclick:function(){ phaseId = p.id; updateBurden(); }}, p.label)); });
+      }
+      if (DATA.burden.footnote){ var fn = document.getElementById("b-footnote"); fn.textContent = DATA.burden.footnote; fn.hidden = false; }
+      updateBurden();
+    }
+    if (hasSummary){
+      var three = document.getElementById("three"), count = 0;
+      [["time","作業にかかる時間"],["wait","終わるまでの期間・待ち時間"],["quality","仕上がりやミスの心配"]].forEach(function(d){
+        var v = DATA.summary[d[0]]; if (!v) return; count++;
+        three.append(el("div", {class:"fig"}, el("h3", {text:d[1]}), el("p", {class:"v", text:v.value || "—"}), v.note ? el("p", {text:v.note}) : null));
+      });
+      if (count){ if (count < 3) three.classList.add("c2"); three.hidden = false; }
+    }
+  }
 
-    var hActive = state.wall === "horizontal";
-    s.append(svg("line", {
-      x1:200, y1:2, x2:200, y2:308,
-      stroke: hActive ? "#963B32" : "#CFC8BA",
-      "stroke-width": hActive ? 2.5 : 1,
-      "stroke-dasharray": hActive ? "6 4" : "none"
-    }));
-    s.append(svg("line", {
-      x1:2, y1:155, x2:398, y2:155,
-      stroke: !hActive ? "#364B8A" : "#CFC8BA",
-      "stroke-width": !hActive ? 2.5 : 1,
-      "stroke-dasharray": !hActive ? "6 4" : "none"
-    }));
-
-    var list = migsFor(state.wall);
+  /* Migrations */
+  var CENTER = {1:[100,90],2:[300,90],3:[100,220],4:[300,220]};
+  function wallOf(m){ return m.wall || ((Math.ceil(Number(m.from)/2) === Math.ceil(Number(m.to)/2)) ? "horizontal" : "vertical"); }
+  function migsFor(w){ return (DATA.migrations || []).filter(function(m){ return wallOf(m) === w; }); }
+  var migState = { wall:"horizontal", open:null };
+  function toggleMig(id){ migState.open = (migState.open === id) ? null : id; updateMig(); }
+  function drawMigSvg(list){
+    var s = document.getElementById("mig-svg"); s.replaceChildren();
+    var defs = svg("defs", {});
+    defs.append(svg("marker", {id:"ah", viewBox:"0 0 10 10", refX:"8", refY:"5", markerWidth:"6.5", markerHeight:"6.5", orient:"auto-start-reverse"}, svg("path", {d:"M0,0 L10,5 L0,10 z", fill:"#1B314B"})));
+    defs.append(svg("marker", {id:"ah-dim", viewBox:"0 0 10 10", refX:"8", refY:"5", markerWidth:"6.5", markerHeight:"6.5", orient:"auto-start-reverse"}, svg("path", {d:"M0,0 L10,5 L0,10 z", fill:"#A7A094"})));
+    s.append(defs);
+    [1,2,3,4].forEach(function(q){
+      var x = (q % 2 === 1) ? 6 : 206, y = (q <= 2) ? 6 : 160;
+      s.append(svg("rect", {x:x, y:y, width:188, height:144, rx:5, fill:QUAD[q].bg, stroke:"#E2DDD3", "stroke-width":1}));
+      var t = svg("text", {x:x + 10, y:(q <= 2) ? (y + 22) : (y + 132), "font-size":12, "font-weight":700, fill:QUAD[q].hex});
+      t.textContent = QUAD[q].label + " " + QUAD[q].short; s.append(t);
+    });
+    var hA = migState.wall === "horizontal";
+    s.append(svg("line", {x1:200,y1:2,x2:200,y2:308,stroke:hA?"#9E3D34":"#CFC8BA","stroke-width":hA?2.5:1,"stroke-dasharray":hA?"6 4":"none"}));
+    s.append(svg("line", {x1:2,y1:155,x2:398,y2:155,stroke:!hA?"#364F94":"#CFC8BA","stroke-width":!hA?2.5:1,"stroke-dasharray":!hA?"6 4":"none"}));
     var groups = {};
     list.forEach(function(m){ var k = m.from + "-" + m.to; (groups[k] = groups[k] || []).push(m); });
-
     list.forEach(function(m, idx){
-      var g = groups[m.from + "-" + m.to];
-      var gi = g.indexOf(m), n = g.length;
-      var A = CENTER[m.from], B = CENTER[m.to];
-      var dx = B[0] - A[0], dy = B[1] - A[1];
-      var len = Math.sqrt(dx*dx + dy*dy) || 1;
-      var ux = dx/len, uy = dy/len, px = -uy, py = ux;
-      var off = (gi - (n - 1)/2) * 36;
-      var padX = Math.abs(ux) > 0.5 ? 42 : 0;
-      var padY = Math.abs(uy) > 0.5 ? 28 : 0;
-      var sx = A[0] + ux*padX + px*off, sy = A[1] + uy*padY + py*off;
-      var ex = B[0] - ux*padX + px*off, ey = B[1] - uy*padY + py*off;
-      var on = state.mig === m.id;
-
-      s.append(svg("line", {
-        x1:sx, y1:sy, x2:ex, y2:ey,
-        stroke: on ? "#1B2F4A" : "#A7A094",
-        "stroke-width": on ? 2.6 : 1.7,
-        "marker-end": on ? "url(#ah)" : "url(#ah-dim)"
-      }));
-
-      var mx = (sx + ex)/2, my = (sy + ey)/2;
-      var no = String(idx + 1);
-      var gEl = svg("g", {
-        class:"mig-badge", tabindex:"0", role:"button",
-        "aria-label":"移行" + no + "：" + ((stepById[m.stepId] || {}).name || "")
-      },
-        svg("circle", {
-          class:"ring", cx:mx, cy:my, r:12.5,
-          fill: on ? "#1B2F4A" : "#FFFFFF",
-          stroke: "#1B2F4A", "stroke-width":1.8
-        })
-      );
-      var tx = svg("text", {
-        x:mx, y:my + 4, "text-anchor":"middle",
-        "font-size":12, "font-weight":700,
-        fill: on ? "#FFFFFF" : "#1B2F4A"
-      });
-      tx.textContent = no;
-      gEl.append(tx);
-      gEl.addEventListener("click", function(){ openMig(m.id); });
-      gEl.addEventListener("keydown", function(e){
-        if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openMig(m.id); }
-      });
+      var mid = m.id || ("m" + idx), g = groups[m.from + "-" + m.to], gi = g.indexOf(m), n = g.length;
+      var A = CENTER[m.from], B = CENTER[m.to], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.sqrt(dx*dx + dy*dy) || 1;
+      var ux = dx/len, uy = dy/len, off = (gi - (n - 1)/2) * 36, padX = Math.abs(ux) > 0.5 ? 42 : 0, padY = Math.abs(uy) > 0.5 ? 28 : 0;
+      var sx = A[0] + ux*padX - uy*off, sy = A[1] + uy*padY + ux*off, ex = B[0] - ux*padX - uy*off, ey = B[1] - uy*padY + ux*off;
+      var on = migState.open === mid;
+      s.append(svg("line", {x1:sx,y1:sy,x2:ex,y2:ey,stroke:on?"#1B314B":"#A7A094","stroke-width":on?2.6:1.7,"marker-end":on?"url(#ah)":"url(#ah-dim)"}));
+      var mx = (sx + ex)/2, my = (sy + ey)/2, no = String(idx + 1);
+      var gEl = svg("g", {class:"mig-badge", tabindex:"0", role:"button", "aria-label":"案" + no + "：" + (m.stepName || (stepById[m.stepId] || {}).name || "")},
+        svg("circle", {class:"ring", cx:mx, cy:my, r:13, fill:on?"#1B314B":"#FFFFFF", stroke:"#1B314B", "stroke-width":1.8}));
+      var tx = svg("text", {x:mx, y:my + 4, "text-anchor":"middle", "font-size":12, "font-weight":700, fill:on?"#FFFFFF":"#1B314B"});
+      tx.textContent = no; gEl.append(tx);
+      gEl.addEventListener("click", function(){ toggleMig(mid); });
+      gEl.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleMig(mid); } });
       s.append(gEl);
     });
   }
-
-  function openMig(id){
-    state.mig = (state.mig === id) ? null : id;
-    updateMig();
-  }
-
   function updateMig(){
-    document.querySelectorAll("#wall-ctl button").forEach(function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.wall === state.wall));
-    });
-    var w = WALL[state.wall];
-    var note = document.getElementById("wall-note");
-    note.className = "wall-note" + (state.wall === "vertical" ? " v" : "");
-    note.replaceChildren(el("b", {text:w.lead}), " ", w.body);
-
-    var ul = document.getElementById("mig-list");
-    ul.replaceChildren();
-    var list = migsFor(state.wall);
-    if (!list.length){
-      ul.append(el("li", {class:"mig-empty", text:"この壁をまたぐ移行条件は挙げていない。"}));
-    }
+    document.querySelectorAll("#wall-ctl button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.wall === migState.wall)); });
+    var w = WALL_DEF[migState.wall], note = document.getElementById("wall-note");
+    note.className = "wall-note" + (migState.wall === "vertical" ? " v" : "");
+    setKids(note, [el("b", {text:w.lead}), " ", w.body]);
+    var list = migsFor(migState.wall), ul = document.getElementById("mig-list"); ul.replaceChildren();
     list.forEach(function(m, idx){
-      var st = stepById[m.stepId] || {name:"（工程未設定）"};
-      var open = state.mig === m.id;
-      var moreId = "mig-more-" + m.id;
+      var mid = m.id || ("m" + idx), stepName = m.stepName || (stepById[m.stepId] || {}).name || "対象の作業", open = migState.open === mid, moreId = "mig-more-" + mid;
       ul.append(el("li", {class:"mig-item", "data-open":String(open)},
-        el("button", {
-          type:"button", class:"mig-btn",
-          "aria-expanded":String(open), "aria-controls":moreId,
-          onclick:function(){ openMig(m.id); }
-        },
+        el("button", {type:"button", class:"mig-btn", "aria-expanded":String(open), "aria-controls":moreId, onclick:function(){ toggleMig(mid); }},
           el("span", {class:"mig-no", text:String(idx + 1)}),
-          el("span", null,
-            el("span", {class:"mig-move", text:QUAD[m.from].label + " → " + QUAD[m.to].label}),
-            el("span", {class:"mig-step", text:st.name}),
-            el("span", {class:"mig-cond", text:"条件：" + (m.condition || "")})
-          ),
+          el("span", null, el("span", {class:"mig-move", text:QUAD[m.from].label + " → " + QUAD[m.to].label}), el("span", {class:"mig-step", text:stepName}), el("span", {class:"mig-cond", text:"変えること：" + (m.condition || "")})),
           el("span", {class:"mig-caret", text: open ? "閉じる" : "詳細"})
         ),
         el("div", {class:"mig-more", id:moreId, hidden: open ? null : "hidden"},
-          el("div", {class:"mblock"}, el("b", {text:"必要な手間"}), m.cost || ""),
-          el("div", {class:"mblock warn" + (state.wall === "vertical" ? " v" : "")},
-            el("b", {text:w.cautionLabel}), m.caution || ""
-          )
+          m.cost ? el("div", {class:"mblock"}, el("b", {text:"変えるための手間"}), m.cost) : null,
+          m.caution ? el("div", {class:"mblock warn" + (migState.wall === "vertical" ? " v" : "")}, el("b", {text:"気をつけたい点"}), m.caution) : null
         )
       ));
     });
-    drawMigSvg();
+    drawMigSvg(list);
+  }
+  if (hasMigs){
+    document.getElementById("sec-mig").hidden = false;
+    var hList = migsFor("horizontal"), vList = migsFor("vertical");
+    migState.wall = hList.length ? "horizontal" : "vertical";
+    var initL = migsFor(migState.wall); migState.open = initL.length ? (initL[0].id || "m0") : null;
+    if (hList.length && vList.length){
+      var wctl = document.getElementById("wall-ctl"); wctl.hidden = false;
+      wctl.querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ migState.wall = b.dataset.wall; var l = migsFor(migState.wall); migState.open = l.length ? (l[0].id || "m0") : null; updateMig(); }); });
+    }
+    updateMig();
   }
 
-  /* ---------- exit ---------- */
-  function renderExit(){
-    var ul = document.getElementById("questions");
-    (DATA.openQuestions || []).forEach(function(q){
-      ul.append(el("li", null,
-        el("span", {class:"qq", text:q.question}),
-        el("span", {class:"qi"}, el("span", {text:"動く点："}), q.impact || "")
-      ));
-    });
-
-    var cur = Number((DATA.stage || {}).current) || 0;
-    document.querySelectorAll("#stages li").forEach(function(li){
-      var n = Number(li.dataset.n);
-      if (n < cur) li.classList.add("done");
-      if (n === cur){
-        li.classList.add("now");
-        li.setAttribute("aria-current", "step");
-      }
-    });
-    document.getElementById("stage-note").textContent = (DATA.stage || {}).note || "";
+  /* Questions, Cautions & Auto-Numbering */
+  if (hasQs){
+    document.getElementById("sec-qs").hidden = false;
+    var qul = document.getElementById("questions");
+    DATA.openQuestions.forEach(function(q){ qul.append(el("li", null, el("span", {class:"qq", text:q.question}), q.impact ? el("span", {class:"qi"}, el("span", {text:"わかると変わること："}), q.impact) : null)); });
   }
+  if (DATA.showCautions !== false) document.getElementById("sec-cautions").hidden = false;
 
-  /* ---------- init ---------- */
-  renderHeader();
-  renderMix();
-  renderLensButtons();
-  renderMap();
-  updateLens();
-  renderNetPresets();
-  updateNet();
-  renderSummary();
-  renderWallButtons();
-  var firstH = migsFor("horizontal");
-  state.mig = firstH.length ? firstH[0].id : null;
-  updateMig();
-  renderExit();
+  var n = 0;
+  document.querySelectorAll("main > section.sec").forEach(function(sec){
+    if (sec.hidden) return;
+    var head = sec.querySelector(".sec-head"); if (head && head.hidden) return;
+    var badge = sec.querySelector("[data-sec-no]");
+    if (badge){ n++; badge.textContent = (n < 10 ? "0" : "") + n; }
+  });
 })();
 </script>
 </body>
